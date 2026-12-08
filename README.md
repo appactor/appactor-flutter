@@ -24,6 +24,15 @@ dependencies:
   appactor_flutter: ^0.1.3
 ```
 
+### iOS (`Podfile`)
+
+Because CocoaPods Trunk became read-only on December 2, 2026, CocoaPods apps using `0.1.3+` should resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile`:
+
+```ruby
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.3'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.3'
+```
+
 ## Quick Start
 
 ```dart
