@@ -4,6 +4,57 @@ import '../internal/deep_equals.dart';
 import 'enums.dart';
 
 @immutable
+class AppActorExperimentTarget {
+  /// Target type (`'offering'`, `'screen'`, `'remote_config'`, or unknown server value).
+  final String type;
+
+  /// Offering identifier when [type] is `'offering'`.
+  final String? offeringId;
+
+  /// Screen revision identifier when [type] is `'screen'`.
+  final String? screenRevisionId;
+
+  /// Remote config value identifier when [type] is `'remote_config'`.
+  final String? remoteConfigValueId;
+
+  const AppActorExperimentTarget({
+    required this.type,
+    this.offeringId,
+    this.screenRevisionId,
+    this.remoteConfigValueId,
+  });
+
+  factory AppActorExperimentTarget.fromJson(Map<String, dynamic> json) {
+    return AppActorExperimentTarget(
+      type: json['type'] as String? ?? '',
+      offeringId: json['offering_id'] as String?,
+      screenRevisionId: json['screen_revision_id'] as String?,
+      remoteConfigValueId: json['remote_config_value_id'] as String?,
+    );
+  }
+
+  @override
+  String toString() =>
+      'AppActorExperimentTarget(type: $type, offeringId: $offeringId, '
+      'screenRevisionId: $screenRevisionId, '
+      'remoteConfigValueId: $remoteConfigValueId)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppActorExperimentTarget &&
+          runtimeType == other.runtimeType &&
+          type == other.type &&
+          offeringId == other.offeringId &&
+          screenRevisionId == other.screenRevisionId &&
+          remoteConfigValueId == other.remoteConfigValueId;
+
+  @override
+  int get hashCode =>
+      Object.hash(type, offeringId, screenRevisionId, remoteConfigValueId);
+}
+
+@immutable
 class AppActorExperimentAssignment {
   final String experimentId;
   final String experimentKey;
@@ -12,6 +63,10 @@ class AppActorExperimentAssignment {
   final dynamic payload;
   final AppActorConfigValueType valueType;
   final String assignedAt;
+  final AppActorExperimentTarget? target;
+  final bool isHoldout;
+  final String? exposureMode;
+  final bool shouldReportExposure;
 
   const AppActorExperimentAssignment({
     required this.experimentId,
@@ -21,6 +76,10 @@ class AppActorExperimentAssignment {
     this.payload,
     required this.valueType,
     required this.assignedAt,
+    this.target,
+    this.isHoldout = false,
+    this.exposureMode,
+    this.shouldReportExposure = false,
   });
 
   factory AppActorExperimentAssignment.fromJson(Map<String, dynamic> json) {
@@ -34,13 +93,23 @@ class AppActorExperimentAssignment {
         json['value_type'] as String? ?? 'string',
       ),
       assignedAt: json['assigned_at'] as String? ?? '',
+      target: json['target'] is Map
+          ? AppActorExperimentTarget.fromJson(
+              Map<String, dynamic>.from(json['target'] as Map),
+            )
+          : null,
+      isHoldout: json['is_holdout'] as bool? ?? false,
+      exposureMode: json['exposure_mode'] as String?,
+      shouldReportExposure: json['should_report_exposure'] as bool? ?? false,
     );
   }
 
   @override
   String toString() =>
       'AppActorExperimentAssignment(experimentKey: $experimentKey, '
-      'variantKey: $variantKey, valueType: $valueType)';
+      'variantKey: $variantKey, valueType: $valueType, '
+      'isHoldout: $isHoldout, exposureMode: $exposureMode, '
+      'shouldReportExposure: $shouldReportExposure, target: $target)';
 
   @override
   bool operator ==(Object other) =>
@@ -53,7 +122,11 @@ class AppActorExperimentAssignment {
           variantKey == other.variantKey &&
           jsonValueEquals(payload, other.payload) &&
           valueType == other.valueType &&
-          assignedAt == other.assignedAt;
+          assignedAt == other.assignedAt &&
+          target == other.target &&
+          isHoldout == other.isHoldout &&
+          exposureMode == other.exposureMode &&
+          shouldReportExposure == other.shouldReportExposure;
 
   @override
   int get hashCode => Object.hash(
@@ -64,6 +137,10 @@ class AppActorExperimentAssignment {
     jsonValueHash(payload),
     valueType,
     assignedAt,
+    target,
+    isHoldout,
+    exposureMode,
+    shouldReportExposure,
   );
 }
 
@@ -89,6 +166,21 @@ class AppActorExperiment {
 
   /// The variant's payload, or `null` when not enrolled.
   dynamic get payload => assignment?.payload;
+
+  /// The variant's delivery target (`offering`, `screen`, `remote_config`), or
+  /// `null` when not enrolled or unset.
+  AppActorExperimentTarget? get target => assignment?.target;
+
+  /// `true` when the user is assigned to a holdout variant.
+  bool get isHoldout => assignment?.isHoldout ?? false;
+
+  /// The server exposure tracking mode (e.g. `'explicit'`), or `null` when
+  /// not enrolled or unset.
+  String? get exposureMode => assignment?.exposureMode;
+
+  /// `true` when the native SDK should report an explicit exposure when this
+  /// assignment is served.
+  bool get shouldReportExposure => assignment?.shouldReportExposure ?? false;
 
   /// `true` when the user is enrolled in the variant with this key.
   bool isVariant(String variantKey) => assignment?.variantKey == variantKey;

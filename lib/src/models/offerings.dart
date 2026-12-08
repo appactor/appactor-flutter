@@ -13,6 +13,9 @@ String? _normalizePackageLookupKey(Object? raw) {
 @immutable
 class AppActorOfferings {
   final AppActorOffering? current;
+
+  /// All offerings keyed by their developer-defined [AppActorOffering.offeringKey]
+  /// (falling back to server [AppActorOffering.id] when no lookup key is set).
   final Map<String, AppActorOffering> all;
   final Map<String, List<String>> productEntitlements;
   final AppActorVerificationResult verification;
@@ -33,7 +36,19 @@ class AppActorOfferings {
     });
   }
 
-  AppActorOffering? offering(String id) => all[id];
+  /// Returns the offering matching [keyOrId] by [AppActorOffering.offeringKey]
+  /// or server [AppActorOffering.id], or `null` if none matches.
+  ///
+  /// Checks `all[keyOrId]` first, then falls back to scanning values by
+  /// [AppActorOffering.id] and [AppActorOffering.offeringKey].
+  AppActorOffering? offering(String keyOrId) {
+    final direct = all[keyOrId];
+    if (direct != null) return direct;
+    for (final item in all.values) {
+      if (item.id == keyOrId || item.offeringKey == keyOrId) return item;
+    }
+    return null;
+  }
 
   /// Returns the offering with the given [AppActorOffering.offeringKey], or
   /// `null`.
@@ -42,6 +57,8 @@ class AppActorOfferings {
   /// final onboarding = offerings.getOffering('onboarding');
   /// ```
   AppActorOffering? getOffering(String offeringKey) {
+    final direct = all[offeringKey];
+    if (direct != null && direct.offeringKey == offeringKey) return direct;
     for (final offering in all.values) {
       if (offering.offeringKey == offeringKey) return offering;
     }
@@ -201,6 +218,277 @@ class AppActorOffering {
       Object.hash(id, displayName, isCurrent, lookupKey, packages.length);
 }
 
+enum AppActorSubscriptionPeriodUnit {
+  day,
+  week,
+  month,
+  year,
+  unknown;
+
+  String get wireValue => name;
+
+  static AppActorSubscriptionPeriodUnit fromString(String value) {
+    final normalized = value.toLowerCase();
+    for (final e in values) {
+      if (e.name == normalized) return e;
+    }
+    return unknown;
+  }
+}
+
+@immutable
+class AppActorSubscriptionPeriod {
+  final int value;
+  final AppActorSubscriptionPeriodUnit unit;
+
+  const AppActorSubscriptionPeriod({required this.value, required this.unit});
+
+  factory AppActorSubscriptionPeriod.fromJson(Map<String, dynamic> json) {
+    return AppActorSubscriptionPeriod(
+      value: (json['value'] as num?)?.toInt() ?? 0,
+      unit: AppActorSubscriptionPeriodUnit.fromString(
+        json['unit'] as String? ?? 'unknown',
+      ),
+    );
+  }
+
+  @override
+  String toString() =>
+      'AppActorSubscriptionPeriod(value: $value, unit: $unit)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppActorSubscriptionPeriod &&
+          runtimeType == other.runtimeType &&
+          value == other.value &&
+          unit == other.unit;
+
+  @override
+  int get hashCode => Object.hash(value, unit);
+}
+
+enum AppActorSubscriptionOfferType {
+  introductory,
+  promotional,
+  winBack,
+  unknown;
+
+  String get wireValue => switch (this) {
+    winBack => 'win_back',
+    _ => name,
+  };
+
+  static AppActorSubscriptionOfferType fromString(String value) {
+    return switch (value) {
+      'introductory' => introductory,
+      'promotional' => promotional,
+      'winBack' || 'win_back' => winBack,
+      _ => unknown,
+    };
+  }
+}
+
+enum AppActorOfferPaymentMode {
+  freeTrial,
+  payAsYouGo,
+  payUpFront,
+  unknown;
+
+  String get wireValue => switch (this) {
+    freeTrial => 'free_trial',
+    payAsYouGo => 'pay_as_you_go',
+    payUpFront => 'pay_up_front',
+    unknown => 'unknown',
+  };
+
+  static AppActorOfferPaymentMode fromString(String value) {
+    return switch (value) {
+      'freeTrial' || 'free_trial' => freeTrial,
+      'payAsYouGo' || 'pay_as_you_go' || 'discounted_recurring' => payAsYouGo,
+      'payUpFront' || 'pay_up_front' || 'single_payment' => payUpFront,
+      _ => unknown,
+    };
+  }
+}
+
+@immutable
+class AppActorSubscriptionOffer {
+  final String? id;
+  final AppActorSubscriptionOfferType type;
+  final AppActorOfferPaymentMode paymentMode;
+  final double price;
+  final String localizedPriceString;
+  final AppActorSubscriptionPeriod period;
+  final int periodCount;
+
+  const AppActorSubscriptionOffer({
+    this.id,
+    required this.type,
+    required this.paymentMode,
+    required this.price,
+    required this.localizedPriceString,
+    required this.period,
+    required this.periodCount,
+  });
+
+  factory AppActorSubscriptionOffer.fromJson(Map<String, dynamic> json) {
+    return AppActorSubscriptionOffer(
+      id: json['id'] as String?,
+      type: AppActorSubscriptionOfferType.fromString(
+        json['type'] as String? ?? 'unknown',
+      ),
+      paymentMode: AppActorOfferPaymentMode.fromString(
+        json['payment_mode'] as String? ?? 'unknown',
+      ),
+      price: (json['price'] as num?)?.toDouble() ?? 0.0,
+      localizedPriceString: json['localized_price_string'] as String? ?? '',
+      period: json['period'] is Map
+          ? AppActorSubscriptionPeriod.fromJson(
+              Map<String, dynamic>.from(json['period'] as Map),
+            )
+          : const AppActorSubscriptionPeriod(
+              value: 0,
+              unit: AppActorSubscriptionPeriodUnit.unknown,
+            ),
+      periodCount: (json['period_count'] as num?)?.toInt() ?? 1,
+    );
+  }
+
+  @override
+  String toString() =>
+      'AppActorSubscriptionOffer(id: $id, type: $type, '
+      'paymentMode: $paymentMode, localizedPriceString: $localizedPriceString, '
+      'period: $period, periodCount: $periodCount)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppActorSubscriptionOffer &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          type == other.type &&
+          paymentMode == other.paymentMode &&
+          price == other.price &&
+          localizedPriceString == other.localizedPriceString &&
+          period == other.period &&
+          periodCount == other.periodCount;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    type,
+    paymentMode,
+    price,
+    localizedPriceString,
+    period,
+    periodCount,
+  );
+}
+
+enum AppActorRecurrenceMode {
+  infiniteRecurring,
+  finiteRecurring,
+  nonRecurring,
+  unknown;
+
+  String get wireValue => switch (this) {
+    infiniteRecurring => 'infinite_recurring',
+    finiteRecurring => 'finite_recurring',
+    nonRecurring => 'non_recurring',
+    unknown => 'unknown',
+  };
+
+  static AppActorRecurrenceMode fromString(String value) {
+    for (final e in values) {
+      if (e.wireValue == value || e.name == value) return e;
+    }
+    return unknown;
+  }
+}
+
+@immutable
+class AppActorPricingPhase {
+  final String? billingPeriod;
+  final String? formattedPrice;
+  final int? priceAmountMicros;
+  final String? currencyCode;
+  final int? billingCycleCount;
+  final AppActorRecurrenceMode? recurrenceMode;
+  final AppActorSubscriptionPeriod? period;
+  final bool isFreeTrial;
+  final AppActorOfferPaymentMode? paymentMode;
+
+  const AppActorPricingPhase({
+    this.billingPeriod,
+    this.formattedPrice,
+    this.priceAmountMicros,
+    this.currencyCode,
+    this.billingCycleCount,
+    this.recurrenceMode,
+    this.period,
+    this.isFreeTrial = false,
+    this.paymentMode,
+  });
+
+  factory AppActorPricingPhase.fromJson(Map<String, dynamic> json) {
+    final priceAmountMicros = (json['price_amount_micros'] as num?)?.toInt();
+    return AppActorPricingPhase(
+      billingPeriod: json['billing_period'] as String?,
+      formattedPrice: json['formatted_price'] as String?,
+      priceAmountMicros: priceAmountMicros,
+      currencyCode: json['currency_code'] as String?,
+      billingCycleCount: (json['billing_cycle_count'] as num?)?.toInt(),
+      recurrenceMode: json['recurrence_mode'] is String
+          ? AppActorRecurrenceMode.fromString(json['recurrence_mode'] as String)
+          : null,
+      period: json['period'] is Map
+          ? AppActorSubscriptionPeriod.fromJson(
+              Map<String, dynamic>.from(json['period'] as Map),
+            )
+          : null,
+      isFreeTrial: json['is_free_trial'] as bool? ?? (priceAmountMicros == 0),
+      paymentMode: json['payment_mode'] is String
+          ? AppActorOfferPaymentMode.fromString(json['payment_mode'] as String)
+          : null,
+    );
+  }
+
+  @override
+  String toString() =>
+      'AppActorPricingPhase(billingPeriod: $billingPeriod, '
+      'formattedPrice: $formattedPrice, isFreeTrial: $isFreeTrial, '
+      'recurrenceMode: $recurrenceMode)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppActorPricingPhase &&
+          runtimeType == other.runtimeType &&
+          billingPeriod == other.billingPeriod &&
+          formattedPrice == other.formattedPrice &&
+          priceAmountMicros == other.priceAmountMicros &&
+          currencyCode == other.currencyCode &&
+          billingCycleCount == other.billingCycleCount &&
+          recurrenceMode == other.recurrenceMode &&
+          period == other.period &&
+          isFreeTrial == other.isFreeTrial &&
+          paymentMode == other.paymentMode;
+
+  @override
+  int get hashCode => Object.hash(
+    billingPeriod,
+    formattedPrice,
+    priceAmountMicros,
+    currencyCode,
+    billingCycleCount,
+    recurrenceMode,
+    period,
+    isFreeTrial,
+    paymentMode,
+  );
+}
+
 @immutable
 class AppActorPackage {
   final String id;
@@ -228,6 +516,12 @@ class AppActorPackage {
   final int? position;
   final String? serverId;
   final String? offeringId;
+  final String? subscriptionGroupId;
+  final AppActorSubscriptionPeriod? subscriptionPeriod;
+  final AppActorSubscriptionOffer? introductoryOffer;
+  final bool isEligibleForIntroOffer;
+  final List<AppActorSubscriptionOffer> promotionalOffers;
+  final List<AppActorPricingPhase> pricingPhases;
 
   const AppActorPackage({
     required this.id,
@@ -251,7 +545,25 @@ class AppActorPackage {
     this.position,
     this.serverId,
     this.offeringId,
+    this.subscriptionGroupId,
+    this.subscriptionPeriod,
+    this.introductoryOffer,
+    this.isEligibleForIntroOffer = false,
+    this.promotionalOffers = const [],
+    this.pricingPhases = const [],
   });
+
+  /// Whether this package offers an eligible free trial to the current user.
+  ///
+  /// On iOS, checks [isEligibleForIntroOffer] together with [introductoryOffer]
+  /// having [AppActorOfferPaymentMode.freeTrial]. On Android, checks whether
+  /// [pricingPhases] contains a free-trial phase (Google Play only includes
+  /// offers the user is eligible for).
+  bool get hasFreeTrial =>
+      (isEligibleForIntroOffer &&
+          introductoryOffer?.paymentMode ==
+              AppActorOfferPaymentMode.freeTrial) ||
+      pricingPhases.any((phase) => phase.isFreeTrial);
 
   factory AppActorPackage.fromJson(Map<String, dynamic> json) {
     return AppActorPackage(
@@ -282,6 +594,39 @@ class AppActorPackage {
       position: (json['position'] as num?)?.toInt(),
       serverId: json['server_id'] as String?,
       offeringId: json['offering_id'] as String?,
+      subscriptionGroupId: json['subscription_group_id'] as String?,
+      subscriptionPeriod: json['subscription_period'] is Map
+          ? AppActorSubscriptionPeriod.fromJson(
+              Map<String, dynamic>.from(json['subscription_period'] as Map),
+            )
+          : null,
+      introductoryOffer: json['introductory_offer'] is Map
+          ? AppActorSubscriptionOffer.fromJson(
+              Map<String, dynamic>.from(json['introductory_offer'] as Map),
+            )
+          : null,
+      isEligibleForIntroOffer:
+          json['is_eligible_for_intro_offer'] as bool? ?? false,
+      promotionalOffers: json['promotional_offers'] is List
+          ? (json['promotional_offers'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) => AppActorSubscriptionOffer.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .toList()
+          : const [],
+      pricingPhases: json['pricing_phases'] is List
+          ? (json['pricing_phases'] as List)
+                .whereType<Map>()
+                .map(
+                  (e) => AppActorPricingPhase.fromJson(
+                    Map<String, dynamic>.from(e),
+                  ),
+                )
+                .toList()
+          : const [],
     );
   }
 
@@ -315,7 +660,13 @@ class AppActorPackage {
           tokenAmount == other.tokenAmount &&
           position == other.position &&
           serverId == other.serverId &&
-          offeringId == other.offeringId;
+          offeringId == other.offeringId &&
+          subscriptionGroupId == other.subscriptionGroupId &&
+          subscriptionPeriod == other.subscriptionPeriod &&
+          introductoryOffer == other.introductoryOffer &&
+          isEligibleForIntroOffer == other.isEligibleForIntroOffer &&
+          listEquals(promotionalOffers, other.promotionalOffers) &&
+          listEquals(pricingPhases, other.pricingPhases);
 
   @override
   int get hashCode => Object.hashAll([
@@ -340,5 +691,11 @@ class AppActorPackage {
     position,
     serverId,
     offeringId,
+    subscriptionGroupId,
+    subscriptionPeriod,
+    introductoryOffer,
+    isEligibleForIntroOffer,
+    Object.hashAll(promotionalOffers),
+    Object.hashAll(pricingPhases),
   ]);
 }

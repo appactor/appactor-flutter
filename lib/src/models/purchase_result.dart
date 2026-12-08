@@ -4,10 +4,16 @@ import 'enums.dart';
 
 enum AppActorPurchaseStatus {
   purchased,
+  queued,
   cancelled,
   pending,
   restored,
   unknown;
+
+  String get wireValue => switch (this) {
+        purchased => 'success',
+        _ => name,
+      };
 
   factory AppActorPurchaseStatus.fromString(String value) {
     // Native SDKs send "success" for completed purchases
@@ -32,6 +38,7 @@ class AppActorPurchaseResult {
   });
 
   bool get isPurchased => status == AppActorPurchaseStatus.purchased;
+  bool get isQueued => status == AppActorPurchaseStatus.queued;
   bool get isCancelled => status == AppActorPurchaseStatus.cancelled;
   bool get isPending => status == AppActorPurchaseStatus.pending;
   bool get isRestored => status == AppActorPurchaseStatus.restored;
@@ -75,6 +82,7 @@ class AppActorPurchaseInfo {
   final String? originalTransactionId;
   final String? purchaseDate;
   final bool? isSandbox;
+  final int quantity;
 
   const AppActorPurchaseInfo({
     this.store = AppActorStore.unknown,
@@ -83,6 +91,7 @@ class AppActorPurchaseInfo {
     this.originalTransactionId,
     this.purchaseDate,
     this.isSandbox,
+    this.quantity = 1,
   });
 
   factory AppActorPurchaseInfo.fromJson(Map<String, dynamic> json) {
@@ -93,13 +102,15 @@ class AppActorPurchaseInfo {
       originalTransactionId: json['original_transaction_id'] as String?,
       purchaseDate: json['purchase_date'] as String?,
       isSandbox: json['is_sandbox'] as bool?,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
     );
   }
 
   @override
   String toString() =>
       'AppActorPurchaseInfo(store: $store, '
-      'productId: $productId, transactionId: $transactionId)';
+      'productId: $productId, transactionId: $transactionId, '
+      'quantity: $quantity)';
 
   @override
   bool operator ==(Object other) =>
@@ -111,9 +122,10 @@ class AppActorPurchaseInfo {
           transactionId == other.transactionId &&
           originalTransactionId == other.originalTransactionId &&
           purchaseDate == other.purchaseDate &&
-          isSandbox == other.isSandbox;
+          isSandbox == other.isSandbox &&
+          quantity == other.quantity;
 
   @override
   int get hashCode => Object.hash(store, productId, transactionId,
-      originalTransactionId, purchaseDate, isSandbox);
+      originalTransactionId, purchaseDate, isSandbox, quantity);
 }

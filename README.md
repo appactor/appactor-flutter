@@ -21,7 +21,16 @@ AppActor handles in-app purchases, subscriptions, and entitlements so you can fo
 
 ```yaml
 dependencies:
-  appactor_flutter: ^0.1.2
+  appactor_flutter: ^0.1.3
+```
+
+### iOS (`Podfile`)
+
+Because CocoaPods Trunk became read-only on December 2, 2026, CocoaPods apps using `0.1.3+` should resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile`:
+
+```ruby
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.3'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.3'
 ```
 
 ## Quick Start
@@ -29,7 +38,9 @@ dependencies:
 ```dart
 import 'package:appactor_flutter/appactor_flutter.dart';
 
-// Configure once. This returns after the native bootstrap flow completes.
+// Configure once. Non-blocking on network I/O: initializes local state,
+// disk caches, and store observers immediately while bootstrap sync runs
+// in the background.
 await AppActor.instance.configure(
   'pk_YOUR_API_KEY',
   // Optional: pass appUserId to start with an explicit identity.
@@ -45,6 +56,12 @@ final result = await AppActor.instance.purchasePackage(
   offerings.current!.monthly!,
   placement: 'onboarding_paywall',
 );
+if (result.isPurchased) {
+  // Server verified purchase; result.customerInfo is up to date.
+} else if (result.isQueued) {
+  // Store transaction succeeded locally and is queued for server verification
+  // (e.g. transient network outage). Listen to onCustomerInfoUpdated for final state.
+}
 // Optional quantity must be at least 1. Android supports only quantity 1;
 // higher quantities are rejected by the native bridge.
 // Optional placement is omitted when null or blank.
@@ -57,18 +74,34 @@ final isPremium = info.hasActiveEntitlement('premium');
 ## Offerings & Experiments
 
 ```dart
-// All offerings, or one by its offering key (the dashboard "lookup key")
+// All offerings, or one by its offering key (the dashboard "lookup key").
+// offerings.all is keyed by each offering's offeringKey (falling back to id).
 final offerings = await AppActor.instance.getOfferings();
 offerings.current;                          // the current offering
+offerings.all;                              // Map<String, AppActorOffering> keyed by offeringKey
 offerings.allOfferings;                     // List<AppActorOffering>, current first
 offerings['onboarding'];                    // by offeringKey
+offerings.offering('onboarding');           // by offeringKey or server id
 final onboarding = await AppActor.instance.getOffering('onboarding'); // fetch + lookup in one call
 final monthly = onboarding?.packageForLookupKey('pro_monthly');       // strict package lookup by lookupKey
 
-// Experiments — never null, so no null-checks
+// Subscription period, introductory/promotional offers, and Play pricing phases
+if (monthly != null) {
+  monthly.subscriptionPeriod;               // e.g. 1 month
+  monthly.hasFreeTrial;                     // cross-platform free-trial check
+  monthly.introductoryOffer;                // iOS & Android intro offer metadata
+  monthly.isEligibleForIntroOffer;          // eligibility flag
+  monthly.promotionalOffers;                // iOS promotional offers
+  monthly.pricingPhases;                    // Android Google Play pricing phases
+}
+
+// Experiments — never null, so no null-checks (cache-first with automatic
+// batch evaluation and deduped exposure reporting in the native SDK)
 final paywall = await AppActor.instance.getExperiment('paywall_test');
 if (paywall.isVariant('annual_first')) showAnnualFirst();
 paywall.variantKey;                         // 'control', 'annual_first', … or null when not enrolled
+paywall.target;                             // optional offering / screen / remote_config target
+paywall.isHoldout;                          // true when assigned to a holdout group
 
 final showOnboarding = (await AppActor.instance.getExperiment('has_onboard'))
     .boolValue(defaultValue: true);
@@ -133,7 +166,8 @@ final drained = await AppActor.instance.drainReceiptQueueAndRefreshCustomer();
 
 ## Platform Notes
 
-- `configure()` returns after the native SDK finishes bootstrap.
+- `configure()` is non-blocking on network I/O: it initializes local caches and store observers immediately and runs network bootstrap/sync in the background.
+- `purchasePackage()` can return `AppActorPurchaseStatus.queued` (`result.isQueued`) when a store transaction succeeded locally and is queued for backend verification.
 - Pass `appUserId:` to `configure()` if you want to start with a known user ID.
 - Call `enableSearchAdsTracking()` before `configure()` if you use Apple Search Ads attribution on iOS.
 - Call `enableInstallReferrer()` after `configure()` if you want Google Play Install Referrer support on Android.
