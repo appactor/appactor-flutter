@@ -86,19 +86,13 @@ if (monthly != null) {
   monthly.pricingPhases;                    // Android Google Play pricing phases
 }
 
-// Experiments — never null, so no null-checks
+// Experiments — never null, so no null-checks (cache-first with automatic
+// batch evaluation and deduped exposure reporting in the native SDK)
 final paywall = await AppActor.instance.getExperiment('paywall_test');
 if (paywall.isVariant('annual_first')) showAnnualFirst();
 paywall.variantKey;                         // 'control', 'annual_first', … or null when not enrolled
 paywall.target;                             // optional offering / screen / remote_config target
 paywall.isHoldout;                          // true when assigned to a holdout group
-
-// Cached read (no network), batch refresh, and explicit exposure reporting
-final cached = await AppActor.instance.getCachedExperiment('paywall_test');
-await AppActor.instance.refreshExperiments();
-if (cached.shouldReportExposure) {
-  await AppActor.instance.logExperimentExposure('paywall_test');
-}
 
 final showOnboarding = (await AppActor.instance.getExperiment('has_onboard'))
     .boolValue(defaultValue: true);

@@ -44,10 +44,10 @@ void main() {
 
   group('Experiments wire contract', () {
     test(
-      'getCachedExperimentAssignment sends get_cached_experiment_assignment and parses full assignment',
+      'getExperimentAssignment sends get_experiment_assignment and parses full assignment',
       () async {
         responseForMethod = (method, params) {
-          if (method == 'get_cached_experiment_assignment') {
+          if (method == 'get_experiment_assignment') {
             return {
               'success': {
                 'experiment_id': 'exp_1',
@@ -70,10 +70,11 @@ void main() {
           return {'success': null};
         };
 
-        final assignment = await AppActor.instance
-            .getCachedExperimentAssignment('paywall_layout');
+        final assignment = await AppActor.instance.getExperimentAssignment(
+          'paywall_layout',
+        );
 
-        expect(wireMethods(), ['get_cached_experiment_assignment']);
+        expect(wireMethods(), ['get_experiment_assignment']);
         expect(lastPayload(), {'experiment_key': 'paywall_layout'});
         expect(assignment, isNotNull);
         expect(assignment!.experimentKey, 'paywall_layout');
@@ -86,26 +87,29 @@ void main() {
       },
     );
 
-    test('getCachedExperiment returns non-null wrapper when cache misses', () async {
-      responseForMethod = (_, _) => {'success': null};
+    test(
+      'getExperiment returns non-null wrapper when user is not enrolled',
+      () async {
+        responseForMethod = (_, _) => {'success': null};
 
-      final experiment = await AppActor.instance.getCachedExperiment(
-        'missing_exp',
-      );
+        final experiment = await AppActor.instance.getExperiment(
+          'missing_exp',
+        );
 
-      expect(wireMethods(), ['get_cached_experiment_assignment']);
-      expect(lastPayload(), {'experiment_key': 'missing_exp'});
-      expect(experiment.experimentKey, 'missing_exp');
-      expect(experiment.isEnrolled, isFalse);
-      expect(experiment.variantKey, isNull);
-      expect(experiment.target, isNull);
-      expect(experiment.isHoldout, isFalse);
-      expect(experiment.exposureMode, isNull);
-      expect(experiment.shouldReportExposure, isFalse);
-      expect(experiment.boolValue(defaultValue: true), isTrue);
-    });
+        expect(wireMethods(), ['get_experiment_assignment']);
+        expect(lastPayload(), {'experiment_key': 'missing_exp'});
+        expect(experiment.experimentKey, 'missing_exp');
+        expect(experiment.isEnrolled, isFalse);
+        expect(experiment.variantKey, isNull);
+        expect(experiment.target, isNull);
+        expect(experiment.isHoldout, isFalse);
+        expect(experiment.exposureMode, isNull);
+        expect(experiment.shouldReportExposure, isFalse);
+        expect(experiment.boolValue(defaultValue: true), isTrue);
+      },
+    );
 
-    test('getCachedExperiment wraps cached holdout assignment', () async {
+    test('getExperiment wraps holdout assignment with screen target', () async {
       responseForMethod = (_, _) => {
         'success': {
           'experiment_id': 'exp_2',
@@ -125,10 +129,12 @@ void main() {
         },
       };
 
-      final experiment = await AppActor.instance.getCachedExperiment(
+      final experiment = await AppActor.instance.getExperiment(
         'onboarding_v3',
       );
 
+      expect(wireMethods(), ['get_experiment_assignment']);
+      expect(lastPayload(), {'experiment_key': 'onboarding_v3'});
       expect(experiment.isEnrolled, isTrue);
       expect(experiment.isVariant('holdout'), isTrue);
       expect(experiment.isHoldout, isTrue);
@@ -137,24 +143,6 @@ void main() {
       expect(experiment.exposureMode, 'explicit');
       expect(experiment.shouldReportExposure, isFalse);
       expect(experiment.boolValue(defaultValue: true), isFalse);
-    });
-
-    test('refreshExperiments invokes refresh_experiments with empty params', () async {
-      responseForMethod = (_, _) => {'success': null};
-
-      await AppActor.instance.refreshExperiments();
-
-      expect(wireMethods(), ['refresh_experiments']);
-      expect(lastPayload(), isEmpty);
-    });
-
-    test('logExperimentExposure invokes log_experiment_exposure with experiment_key', () async {
-      responseForMethod = (_, _) => {'success': null};
-
-      await AppActor.instance.logExperimentExposure('paywall_layout');
-
-      expect(wireMethods(), ['log_experiment_exposure']);
-      expect(lastPayload(), {'experiment_key': 'paywall_layout'});
     });
   });
 }

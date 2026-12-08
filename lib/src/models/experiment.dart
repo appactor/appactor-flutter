@@ -146,7 +146,7 @@ class AppActorExperimentAssignment {
 
 /// A user's standing in one experiment — always returned, also when the user
 /// is not in it, so callers never null-check. Use `AppActor.instance.getExperiment`
-/// or `AppActor.instance.getCachedExperiment` to get one.
+/// to get one (examples there).
 @immutable
 class AppActorExperiment {
   /// The developer-defined experiment key this was resolved for.
@@ -178,7 +178,8 @@ class AppActorExperiment {
   /// not enrolled or unset.
   String? get exposureMode => assignment?.exposureMode;
 
-  /// `true` when the client should report exposure via `logExperimentExposure`.
+  /// `true` when the native SDK should report an explicit exposure when this
+  /// assignment is served.
   bool get shouldReportExposure => assignment?.shouldReportExposure ?? false;
 
   /// `true` when the user is enrolled in the variant with this key.
