@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Updated native SDK dependencies to iOS `AppActorPlugin 0.2.3` and Android `com.appactor:appactor-plugin:2.4.5`.
+- Added: `AppActorPurchaseStatus.queued` (`result.isQueued`) and `quantity` support on `purchasePackage(...)`.
+- Added: `AppActorSubscriptionStatus.paused` and `AppActorSubscriptionStatus.onHold` enum parity, plus `AppActorPackage` App Review 3.1.2 trial/introductory/promotional offer and pricing phase metadata (`subscriptionPeriod`, `introductoryOffer`, `isEligibleForIntroOffer`, `promotionalOffers`, `pricingPhases`, `hasFreeTrial`).
+- Changed: `AppActorOfferings.all` is keyed by `offeringKey`, `configure(...)` is non-blocking, and the Experiments API is simplified to cache-first `getExperiment(experimentKey)` / `getExperimentAssignment(experimentKey)` (with `target` and `isHoldout` exposed; removed `getCachedExperimentAssignment`, `refreshExperiments`, and `logExperimentExposure`).
+
 ## 0.1.2
 
 - Added: `AppActorPackage.lookupKey` (parsed from the native `lookup_key` field, trimmed, `null` when absent/blank) and `AppActorOffering.packageForLookupKey(lookupKey)` for strict case-sensitive package lookup with no fallback to `id`, `packageType`, `productId`, or another package.
