@@ -1,44 +1,44 @@
 PODS:
-  - AppActor (0.2.2)
-  - appactor_flutter (0.1.2):
-    - AppActorPlugin (= 0.2.2)
+  - AppActor (0.2.3)
+  - appactor_flutter (0.1.3):
+    - AppActorPlugin (= 0.2.3)
     - Flutter
-  - AppActorPlugin (0.2.2):
-    - AppActor (= 0.2.2)
+  - AppActorPlugin (0.2.3):
+    - AppActor (= 0.2.3)
   - Flutter (1.0.0)
 
 DEPENDENCIES:
-  - AppActor (from `https://github.com/appactor/appactor-ios.git`, tag `0.2.2`)
+  - AppActor (from `https://github.com/appactor/appactor-ios.git`, tag `0.2.3`)
   - appactor_flutter (from `.symlinks/plugins/appactor_flutter/ios`)
-  - AppActorPlugin (from `https://github.com/appactor/appactor-ios.git`, tag `0.2.2`)
+  - AppActorPlugin (from `https://github.com/appactor/appactor-ios.git`, tag `0.2.3`)
   - Flutter (from `Flutter`)
 
 EXTERNAL SOURCES:
   AppActor:
     :git: https://github.com/appactor/appactor-ios.git
-    :tag: 0.2.2
+    :tag: 0.2.3
   appactor_flutter:
     :path: ".symlinks/plugins/appactor_flutter/ios"
   AppActorPlugin:
     :git: https://github.com/appactor/appactor-ios.git
-    :tag: 0.2.2
+    :tag: 0.2.3
   Flutter:
     :path: Flutter
 
 CHECKOUT OPTIONS:
   AppActor:
     :git: https://github.com/appactor/appactor-ios.git
-    :tag: 0.2.2
+    :tag: 0.2.3
   AppActorPlugin:
     :git: https://github.com/appactor/appactor-ios.git
-    :tag: 0.2.2
+    :tag: 0.2.3
 
 SPEC CHECKSUMS:
-  AppActor: 2d693ae11aa3ee857f6ce4adcc2daf713e615159
-  appactor_flutter: 7b600b79b00e6a96de4609c17aa739233bddac5c
-  AppActorPlugin: de5c7284fd7caaaf11ac3b7b78f3912940b82ddb
+  AppActor: 61aae083053684cf5ab20f009c3a9d3fa0843416
+  appactor_flutter: 85c3dd0c7097a0fa31b944184fd6ee442a0e1fc3
+  AppActorPlugin: f5d60668046cb541eb353fd637d07020f6801fb3
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
 
-PODFILE CHECKSUM: 69b42fb26e11d621f4883803a2f37b09952d7d4e
+PODFILE CHECKSUM: 5a0c4eff9508102f33ab4d8888a7626cda0b4d18
 
 COCOAPODS: 1.16.2
