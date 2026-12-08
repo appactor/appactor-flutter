@@ -261,6 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final msg = switch (result.status) {
         AppActorPurchaseStatus.purchased => 'Purchase successful!',
+        AppActorPurchaseStatus.queued => 'Purchase queued for verification...',
         AppActorPurchaseStatus.cancelled => 'Purchase cancelled',
         AppActorPurchaseStatus.pending => 'Purchase pending...',
         _ => 'Status: ${result.status.name}',

@@ -123,6 +123,8 @@ enum AppActorSubscriptionStatus {
   active,
   gracePeriod,
   billingRetry,
+  paused,
+  onHold,
   expired,
   revoked,
   upgraded,
@@ -131,6 +133,7 @@ enum AppActorSubscriptionStatus {
   String get wireValue => switch (this) {
         gracePeriod => 'grace_period',
         billingRetry => 'billing_retry',
+        onHold => 'on_hold',
         _ => name,
       };
 

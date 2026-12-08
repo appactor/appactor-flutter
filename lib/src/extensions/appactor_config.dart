@@ -42,6 +42,42 @@ extension AppActorConfig on AppActor {
         assignment: await getExperimentAssignment(experimentKey),
       );
 
+  /// Returns the cached experiment assignment for [experimentKey] without
+  /// making a network request, or `null` when none is cached.
+  Future<AppActorExperimentAssignment?> getCachedExperimentAssignment(
+    String experimentKey,
+  ) async {
+    final result = await AppActorPlatform.execute(
+      MethodNames.getCachedExperimentAssignment,
+      {'experiment_key': experimentKey},
+    );
+    if (result.isEmpty || result['experiment_key'] == null) return null;
+    return AppActorExperimentAssignment.fromJson(result);
+  }
+
+  /// Returns the user's cached standing in an experiment without a network call.
+  ///
+  /// Never `null`: when no cached assignment exists the result reports
+  /// `isEnrolled == false`, `variantKey == null`, and every typed getter
+  /// returns its default.
+  Future<AppActorExperiment> getCachedExperiment(String experimentKey) async =>
+      AppActorExperiment(
+        experimentKey: experimentKey,
+        assignment: await getCachedExperimentAssignment(experimentKey),
+      );
+
+  /// Refreshes all experiment assignments from the backend in a single batch.
+  Future<void> refreshExperiments() async {
+    await AppActorPlatform.execute(MethodNames.refreshExperiments);
+  }
+
+  /// Explicitly logs an exposure event for [experimentKey].
+  Future<void> logExperimentExposure(String experimentKey) async {
+    await AppActorPlatform.execute(MethodNames.logExperimentExposure, {
+      'experiment_key': experimentKey,
+    });
+  }
+
   Future<AppActorRemoteConfigItem?> getRemoteConfig(String key) async {
     final result = await AppActorPlatform.execute(MethodNames.getRemoteConfig, {
       'key': key,

@@ -173,4 +173,42 @@ void main() {
       expect(wireMethods(), ['drain_receipt_queue_and_refresh_customer']);
     },
   );
+
+  test('purchasePackage decodes queued result with quantity', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method != 'execute') return null;
+          recordedCalls.add(call);
+          return jsonEncode({
+            'success': {
+              'status': 'queued',
+              'customer_info': {'app_user_id': 'user_queued'},
+              'purchase_info': {
+                'store': 'app_store',
+                'product_id': 'com.app.coins',
+                'transaction_id': 'txn_999',
+                'quantity': 2,
+                'is_sandbox': true,
+              },
+            },
+          });
+        });
+
+    const package = AppActorPackage(
+      id: 'coins_pack',
+      productId: 'com.app.coins',
+      offeringId: 'default',
+    );
+    final result = await AppActor.instance.purchasePackage(
+      package,
+      quantity: 2,
+    );
+
+    expect(result.status, AppActorPurchaseStatus.queued);
+    expect(result.isQueued, isTrue);
+    expect(result.isPurchased, isFalse);
+    expect(result.customerInfo?.appUserId, 'user_queued');
+    expect(result.purchaseInfo?.quantity, 2);
+    expect(result.purchaseInfo?.transactionId, 'txn_999');
+  });
 }

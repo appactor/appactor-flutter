@@ -25,9 +25,11 @@ extension AppActorLifecycle on AppActor {
   /// Accepts either a single `String` API key or `AppActorPlatformKeys`
   /// for apps that use separate iOS and Android public keys.
   ///
-  /// Returns when the native SDK has completed its startup/bootstrap flow.
-  /// Pass [appUserId] to start with an explicit identity. When omitted, the
-  /// native SDK reuses a cached ID or creates a new anonymous user.
+  /// Non-blocking on network I/O: initializes local state, disk caches, and
+  /// store observers immediately, while network bootstrap and receipt sync run
+  /// in the background. Pass [appUserId] to start with an explicit identity.
+  /// When omitted, the native SDK reuses a cached ID or creates a new
+  /// anonymous user.
   Future<void> configure(
     Object apiKey, {
     String? appUserId,

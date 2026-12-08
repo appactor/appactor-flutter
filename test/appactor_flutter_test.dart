@@ -172,9 +172,61 @@ void main() {
       });
 
       expect(result.isPurchased, true);
+      expect(result.isQueued, false);
       expect(result.isCancelled, false);
       expect(result.customerInfo?.appUserId, 'user_123');
       expect(result.purchaseInfo?.transactionId, 'txn_123');
+      expect(result.purchaseInfo?.quantity, 1);
+    });
+
+    test('fromJson parses queued result with quantity and optional info', () {
+      final result = AppActorPurchaseResult.fromJson({
+        'status': 'queued',
+        'customer_info': {'app_user_id': 'user_queued'},
+        'purchase_info': {
+          'store': 'app_store',
+          'product_id': 'com.app.coins',
+          'transaction_id': 'txn_q1',
+          'quantity': 4,
+          'is_sandbox': true,
+        },
+      });
+
+      expect(result.status, AppActorPurchaseStatus.queued);
+      expect(result.isQueued, true);
+      expect(result.isPurchased, false);
+      expect(result.isPending, false);
+      expect(result.customerInfo?.appUserId, 'user_queued');
+      expect(result.purchaseInfo?.quantity, 4);
+      expect(result.purchaseInfo?.toString(), contains('quantity: 4'));
+
+      final minimalQueued = AppActorPurchaseResult.fromJson({
+        'status': 'queued',
+      });
+      expect(minimalQueued.isQueued, true);
+      expect(minimalQueued.customerInfo, isNull);
+      expect(minimalQueued.purchaseInfo, isNull);
+    });
+
+    test('AppActorPurchaseInfo equality accounts for quantity', () {
+      const a = AppActorPurchaseInfo(
+        store: AppActorStore.appStore,
+        productId: 'com.app.coins',
+        quantity: 2,
+      );
+      const b = AppActorPurchaseInfo(
+        store: AppActorStore.appStore,
+        productId: 'com.app.coins',
+        quantity: 2,
+      );
+      const c = AppActorPurchaseInfo(
+        store: AppActorStore.appStore,
+        productId: 'com.app.coins',
+        quantity: 3,
+      );
+      expect(a, equals(b));
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(equals(c)));
     });
 
     test('equality', () {
@@ -200,6 +252,10 @@ void main() {
         AppActorPurchaseStatus.purchased,
       );
       expect(
+        AppActorPurchaseStatus.fromString('queued'),
+        AppActorPurchaseStatus.queued,
+      );
+      expect(
         AppActorPurchaseStatus.fromString('cancelled'),
         AppActorPurchaseStatus.cancelled,
       );
@@ -211,6 +267,14 @@ void main() {
         AppActorPurchaseStatus.fromString('restored'),
         AppActorPurchaseStatus.restored,
       );
+    });
+
+    test('wireValue roundtrip', () {
+      expect(AppActorPurchaseStatus.queued.wireValue, 'queued');
+      expect(AppActorPurchaseStatus.purchased.wireValue, 'success');
+      for (final v in AppActorPurchaseStatus.values) {
+        expect(AppActorPurchaseStatus.fromString(v.wireValue), v);
+      }
     });
 
     test('fromString returns unknown for invalid values', () {
@@ -293,7 +357,7 @@ void main() {
   });
 
   group('AppActorExperimentAssignment', () {
-    test('fromJson parses assignment', () {
+    test('fromJson parses assignment with target and exposure metadata', () {
       final assignment = AppActorExperimentAssignment.fromJson({
         'experiment_id': 'exp_001',
         'experiment_key': 'pricing_test',
@@ -302,14 +366,100 @@ void main() {
         'payload': {'price': 4.99},
         'value_type': 'json',
         'assigned_at': '2026-03-30T00:00:00Z',
+        'target': {
+          'type': 'offering',
+          'offering_id': 'off_annual_promo',
+        },
+        'is_holdout': true,
+        'exposure_mode': 'explicit',
+        'should_report_exposure': true,
       });
 
       expect(assignment.experimentKey, 'pricing_test');
       expect(assignment.variantKey, 'control');
       expect(assignment.payload, isA<Map>());
+      expect(
+        assignment.target,
+        const AppActorExperimentTarget(
+          type: 'offering',
+          offeringId: 'off_annual_promo',
+        ),
+      );
+      expect(assignment.isHoldout, true);
+      expect(assignment.exposureMode, 'explicit');
+      expect(assignment.shouldReportExposure, true);
     });
 
-    test('equality with dynamic payload', () {
+    test('fromJson defaults new experiment metadata fields when absent', () {
+      final assignment = AppActorExperimentAssignment.fromJson({
+        'experiment_id': 'exp_002',
+        'experiment_key': 'flag_test',
+        'variant_id': 'var_b',
+        'variant_key': 'treatment',
+        'payload': true,
+        'value_type': 'boolean',
+        'assigned_at': '2026-03-30T00:00:00Z',
+      });
+
+      expect(assignment.target, isNull);
+      expect(assignment.isHoldout, false);
+      expect(assignment.exposureMode, isNull);
+      expect(assignment.shouldReportExposure, false);
+    });
+
+    test('AppActorExperimentTarget parses screen and remote_config targets', () {
+      final screenTarget = AppActorExperimentTarget.fromJson({
+        'type': 'screen',
+        'screen_revision_id': 'rev_42',
+      });
+      expect(screenTarget.type, 'screen');
+      expect(screenTarget.screenRevisionId, 'rev_42');
+      expect(screenTarget.offeringId, isNull);
+      expect(screenTarget.remoteConfigValueId, isNull);
+
+      final rcTarget = AppActorExperimentTarget.fromJson({
+        'type': 'remote_config',
+        'remote_config_value_id': 'rc_val_9',
+      });
+      expect(rcTarget.type, 'remote_config');
+      expect(rcTarget.remoteConfigValueId, 'rc_val_9');
+      expect(rcTarget, isNot(equals(screenTarget)));
+    });
+
+    test('AppActorExperiment exposes target, holdout, and exposure getters', () {
+      final assignment = AppActorExperimentAssignment.fromJson({
+        'experiment_id': 'exp_001',
+        'experiment_key': 'paywall_test',
+        'variant_id': 'var_1',
+        'variant_key': 'annual_first',
+        'payload': {'title': 'Save 50%'},
+        'value_type': 'json',
+        'assigned_at': '2026-03-30T00:00:00Z',
+        'target': {'type': 'offering', 'offering_id': 'off_1'},
+        'is_holdout': false,
+        'exposure_mode': 'explicit',
+        'should_report_exposure': true,
+      });
+
+      final enrolled = AppActorExperiment(
+        experimentKey: 'paywall_test',
+        assignment: assignment,
+      );
+      expect(enrolled.isEnrolled, true);
+      expect(enrolled.target?.offeringId, 'off_1');
+      expect(enrolled.isHoldout, false);
+      expect(enrolled.exposureMode, 'explicit');
+      expect(enrolled.shouldReportExposure, true);
+
+      const notEnrolled = AppActorExperiment(experimentKey: 'paywall_test');
+      expect(notEnrolled.isEnrolled, false);
+      expect(notEnrolled.target, isNull);
+      expect(notEnrolled.isHoldout, false);
+      expect(notEnrolled.exposureMode, isNull);
+      expect(notEnrolled.shouldReportExposure, false);
+    });
+
+    test('equality with dynamic payload and new fields', () {
       final json = {
         'experiment_id': 'e1',
         'experiment_key': 'ek',
@@ -320,11 +470,20 @@ void main() {
         },
         'value_type': 'json',
         'assigned_at': '2026-01-01',
+        'target': {'type': 'offering', 'offering_id': 'off_1'},
+        'is_holdout': true,
+        'exposure_mode': 'explicit',
+        'should_report_exposure': true,
       };
       final a = AppActorExperimentAssignment.fromJson(json);
       final b = AppActorExperimentAssignment.fromJson(json);
+      final c = AppActorExperimentAssignment.fromJson({
+        ...json,
+        'is_holdout': false,
+      });
       expect(a, equals(b));
       expect(a.hashCode, b.hashCode);
+      expect(a, isNot(equals(c)));
     });
   });
 
@@ -750,6 +909,18 @@ void main() {
         AppActorSubscriptionStatus.billingRetry,
       );
       expect(
+        AppActorSubscriptionStatus.fromString('paused'),
+        AppActorSubscriptionStatus.paused,
+      );
+      expect(
+        AppActorSubscriptionStatus.fromString('on_hold'),
+        AppActorSubscriptionStatus.onHold,
+      );
+      expect(
+        AppActorSubscriptionStatus.fromString('onHold'),
+        AppActorSubscriptionStatus.onHold,
+      );
+      expect(
         AppActorSubscriptionStatus.fromString('expired'),
         AppActorSubscriptionStatus.expired,
       );
@@ -764,6 +935,8 @@ void main() {
     });
 
     test('wireValue roundtrip', () {
+      expect(AppActorSubscriptionStatus.paused.wireValue, 'paused');
+      expect(AppActorSubscriptionStatus.onHold.wireValue, 'on_hold');
       for (final v in AppActorSubscriptionStatus.values) {
         expect(AppActorSubscriptionStatus.fromString(v.wireValue), v);
       }
