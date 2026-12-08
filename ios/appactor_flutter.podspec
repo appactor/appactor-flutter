@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'appactor_flutter'
-  s.version          = '0.1.3'
+  s.version          = '0.1.4'
   s.summary          = 'AppActor Flutter SDK — server-authoritative in-app purchase management.'
   s.description      = <<-DESC
 AppActor Flutter plugin wrapping the native AppActorPlugin SDK for iOS.
@@ -13,7 +13,7 @@ AppActor Flutter plugin wrapping the native AppActorPlugin SDK for iOS.
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'AppActor' => 'dev@appactor.com' }
   s.source           = { :path => '.' }
-  s.source_files = 'Classes/**/*'
+  s.source_files = 'appactor_flutter/Sources/appactor_flutter/**/*'
   s.dependency 'Flutter'
   s.platform = :ios, '16.0'
 
@@ -21,4 +21,5 @@ AppActor Flutter plugin wrapping the native AppActorPlugin SDK for iOS.
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
   s.swift_version = '5.9'
+  s.resource_bundles = { 'appactor_flutter_privacy' => ['appactor_flutter/Sources/appactor_flutter/PrivacyInfo.xcprivacy'] }
 end

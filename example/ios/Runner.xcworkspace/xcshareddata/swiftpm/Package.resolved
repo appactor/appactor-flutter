@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "appactor-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/appactor/appactor-ios.git",
+      "state" : {
+        "revision" : "f93f9a91886be6c4f3e969ea1584b8e10c2d9973",
+        "version" : "0.2.3"
+      }
+    }
+  ],
+  "version" : 2
+}

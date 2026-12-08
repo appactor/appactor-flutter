@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Added iOS **Swift Package Manager (SwiftPM)** support (`ios/appactor_flutter/Package.swift`), resolving `AppActorPlugin 0.2.3` from `https://github.com/appactor/appactor-ios.git` without requiring CocoaPods.
+- Kept dual CocoaPods compatibility via `ios/appactor_flutter.podspec` pointing to `ios/appactor_flutter/Sources/appactor_flutter/` and bundling `PrivacyInfo.xcprivacy`.
+
 ## 0.1.3
 
 - Updated native SDK dependencies to iOS `AppActorPlugin 0.2.3` and Android `com.appactor:appactor-plugin:2.4.5`.
