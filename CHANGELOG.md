@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Updated native iOS dependency to `AppActorPlugin 0.2.4` (and `AppActor 0.2.4`), simplifying Apple Search Ads attribution to the server-authoritative `POST /v1/asa/attribution` flow with cancellation and StoreKit 2 watcher race fixes.
+
 ## 0.1.4
 
 - Added iOS **Swift Package Manager (SwiftPM)** support (`ios/appactor_flutter/Package.swift`), resolving `AppActorPlugin 0.2.3` from `https://github.com/appactor/appactor-ios.git` without requiring CocoaPods.
