@@ -3,7 +3,6 @@ import 'dart:convert';
 import '../appactor.dart';
 import '../appactor_platform.dart';
 import '../internal/attribute_key_policy.dart';
-import '../internal/attribution_helper_state.dart';
 import '../internal/method_names.dart';
 import '../models/attributes.dart';
 
@@ -11,7 +10,7 @@ extension AppActorAttributes on AppActor {
   /// Sets developer-defined custom attributes for the current AppActor user.
   ///
   /// Custom attributes are separate from AppActor system profile context,
-  /// integration identifiers, and attribution helpers. Use the dedicated
+  /// integration identifiers, and acquisition attribution. Use the dedicated
   /// profile, identifier, or attribution APIs for those reserved contexts.
   Future<void> setAttributes(Map<String, Object?> attributes) async {
     await AppActorPlatform.execute(MethodNames.setAttributes, {
@@ -94,8 +93,8 @@ extension AppActorAttributes on AppActor {
 
   /// Stores a custom integration identifier type.
   ///
-  /// Use this for provider-specific user/device IDs. Use [updateAttribution] or
-  /// the attribution convenience helpers for acquisition/campaign context.
+  /// Use this for provider-specific user/device IDs. Use [updateAttribution]
+  /// for acquisition/campaign context.
   Future<void> setCustomIntegrationIdentifier(String type, String value) async {
     _validateIntegrationIdentifierType(type);
     _validateIntegrationIdentifierValue(value);
@@ -114,73 +113,13 @@ extension AppActorAttributes on AppActor {
     });
   }
 
-  Future<void> setAppsflyerID(String appsflyerID) => setIntegrationIdentifier(
-    AppActorIntegrationIdentifier.appsFlyerId,
-    appsflyerID,
-  );
-
-  Future<void> setAppsFlyerID(String appsFlyerID) =>
-      setAppsflyerID(appsFlyerID);
-
-  Future<void> setAdjustID(String adjustID) => setIntegrationIdentifier(
-    AppActorIntegrationIdentifier.adjustId,
-    adjustID,
-  );
-
-  Future<void> setBranchID(String branchID) => setIntegrationIdentifier(
-    AppActorIntegrationIdentifier.branchId,
-    branchID,
-  );
-
-  Future<void> setFirebaseAppInstanceID(String firebaseAppInstanceID) =>
-      setIntegrationIdentifier(
-        AppActorIntegrationIdentifier.firebaseAppInstanceId,
-        firebaseAppInstanceID,
-      );
-
-  Future<void> setOneSignalID(String oneSignalID) => setIntegrationIdentifier(
-    AppActorIntegrationIdentifier.oneSignalPlayerId,
-    oneSignalID,
-  );
-
   /// Updates acquisition attribution through the native attribution route.
   ///
   /// This is intentionally separate from custom attributes and integration
   /// identifiers.
   Future<void> updateAttribution(AppActorAttribution attribution) async {
     final payload = attribution.toJson();
-    rememberCustomAttributionSnapshot(attribution);
     await AppActorPlatform.execute(MethodNames.updateAttribution, payload);
-  }
-
-  Future<void> setMediaSource(String? mediaSource) async {
-    await AppActorPlatform.execute(MethodNames.setMediaSource, {
-      'value': mediaSource,
-    });
-  }
-
-  Future<void> setCampaign(String? campaign) async {
-    await AppActorPlatform.execute(MethodNames.setCampaign, {
-      'value': campaign,
-    });
-  }
-
-  Future<void> setAdGroup(String? adGroup) async {
-    await AppActorPlatform.execute(MethodNames.setAdGroup, {'value': adGroup});
-  }
-
-  Future<void> setAd(String? ad) async {
-    await AppActorPlatform.execute(MethodNames.setAd, {'value': ad});
-  }
-
-  Future<void> setKeyword(String? keyword) async {
-    await AppActorPlatform.execute(MethodNames.setKeyword, {'value': keyword});
-  }
-
-  Future<void> setCreative(String? creative) async {
-    await AppActorPlatform.execute(MethodNames.setCreative, {
-      'value': creative,
-    });
   }
 }
 

@@ -126,11 +126,19 @@ await AppActor.instance.setIntegrationIdentifier(
   AppActorIntegrationIdentifier.appsFlyerId,
   'af-user-123',
 );
-await AppActor.instance.setAdjustID('adjust-user-123');
+await AppActor.instance.setIntegrationIdentifier(
+  AppActorIntegrationIdentifier.adjustId,
+  'adjust-user-123',
+);
 
-await AppActor.instance.setMediaSource('facebook');
-await AppActor.instance.setCampaign('spring_sale');
-await AppActor.instance.setCampaign(null); // Clear a helper field.
+await AppActor.instance.updateAttribution(
+  const AppActorAttribution(
+    provider: AppActorAttributionProvider.adjust,
+    status: AppActorAttributionStatus.nonOrganic,
+    source: 'facebook',
+    campaign: 'spring_sale',
+  ),
+);
 ```
 
 `setAttribute()` and `setAttributes()` are for developer-defined custom
@@ -147,11 +155,10 @@ and timezone. `collectDeviceIdentifiers()` remains opt-in for additional
 identifiers.
 
 Integration identifiers and attribution are separate surfaces. Use
-`setIntegrationIdentifier()` / provider helpers for external user or device IDs,
-and use `updateAttribution()` / `setMediaSource()` / `setCampaign()` /
-`setAdGroup()` / `setAd()` / `setKeyword()` / `setCreative()` for campaign
-context. Passing `null` to an attribution convenience helper clears that helper
-field through the native attribution route.
+`setIntegrationIdentifier()`, `unsetIntegrationIdentifier()`,
+`setCustomIntegrationIdentifier()`, and `unsetCustomIntegrationIdentifier()`
+for external user or device IDs, and use `updateAttribution()` for campaign
+and acquisition context.
 
 ## Purchase Sync
 

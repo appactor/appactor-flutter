@@ -52,10 +52,15 @@ identifiers.
 
 ## Integration Identifiers
 
-Use integration identifier helpers for external user or device IDs:
+Use `setIntegrationIdentifier()`, `unsetIntegrationIdentifier()`,
+`setCustomIntegrationIdentifier()`, and `unsetCustomIntegrationIdentifier()` for
+external user or device IDs:
 
 ```dart
-await AppActor.instance.setAdjustID('adjust-user-123');
+await AppActor.instance.setIntegrationIdentifier(
+  AppActorIntegrationIdentifier.adjustId,
+  'adjust-user-123',
+);
 await AppActor.instance.setIntegrationIdentifier(
   AppActorIntegrationIdentifier.firebaseAppInstanceId,
   'firebase-instance-id',
@@ -64,6 +69,9 @@ await AppActor.instance.setCustomIntegrationIdentifier(
   'kochava_device_id',
   'device-123',
 );
+await AppActor.instance.unsetIntegrationIdentifier(
+  AppActorIntegrationIdentifier.adjustId,
+);
 ```
 
 These values are routed to the integration identifier backend path, not the
@@ -71,22 +79,20 @@ custom attribute path.
 
 ## Attribution
 
-Use attribution helpers for acquisition and campaign context:
+Use `updateAttribution()` for acquisition and campaign context:
 
 ```dart
 await AppActor.instance.updateAttribution(
-  AppActorAttribution(
+  const AppActorAttribution(
     provider: AppActorAttributionProvider.adjust,
     status: AppActorAttributionStatus.nonOrganic,
+    source: 'facebook',
+    campaign: 'spring_sale',
     campaignName: 'spring_sale',
   ),
 );
-
-await AppActor.instance.setMediaSource('facebook');
-await AppActor.instance.setCampaign('spring_sale');
-await AppActor.instance.setCampaign(null);
 ```
 
-Attribution helpers delegate to the native merge state so partial helper calls
-stay aligned with iOS and Android. Passing `null` to an attribution convenience
-helper clears that helper field through the native attribution route.
+`updateAttribution()` sends the attribution snapshot directly through the
+native attribution route, separate from custom attributes and integration
+identifiers.
