@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Changed, breaking: removed the 6 integration ID shortcut helpers (`setAppsflyerID`, `setAppsFlyerID`, `setAdjustID`, `setBranchID`, `setFirebaseAppInstanceID`, `setOneSignalID`) and 6 attribution shortcut helpers (`setMediaSource`, `setCampaign`, `setAdGroup`, `setAd`, `setKeyword`, `setCreative`), along with stale client-side custom attribution snapshot state (`attribution_helper_state.dart`). Use `setIntegrationIdentifier(...)` / `setCustomIntegrationIdentifier(...)` and `updateAttribution(...)` instead.
+- Updated native SDK dependencies to iOS `AppActorPlugin 0.3.0` (`AppActor 0.3.0`) and Android `com.appactor:appactor-plugin:3.0.0` (`appactor-android 3.0.0`).
+
 ## 0.1.5
 
 - Updated native iOS dependency to `AppActorPlugin 0.2.4` (and `AppActor 0.2.4`), simplifying Apple Search Ads attribution to the server-authoritative `POST /v1/asa/attribution` flow with cancellation and StoreKit 2 watcher race fixes.
