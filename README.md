@@ -21,18 +21,18 @@ AppActor handles in-app purchases, subscriptions, and entitlements so you can fo
 
 ```yaml
 dependencies:
-  appactor_flutter: ^0.1.5
+  appactor_flutter: ^0.2.0
 ```
 
 ### iOS (`Swift Package Manager` / `Podfile`)
 
-`appactor_flutter` `0.1.5+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.2.4`) are resolved directly from GitHub with no `Podfile` configuration required.
+`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.0`) are resolved directly from GitHub with no `Podfile` configuration required.
 
 For apps still using **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile` (CocoaPods Trunk became read-only on December 2, 2026):
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.4'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.2.4'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.0'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.0'
 ```
 
 ## Quick Start
@@ -126,11 +126,19 @@ await AppActor.instance.setIntegrationIdentifier(
   AppActorIntegrationIdentifier.appsFlyerId,
   'af-user-123',
 );
-await AppActor.instance.setAdjustID('adjust-user-123');
+await AppActor.instance.setIntegrationIdentifier(
+  AppActorIntegrationIdentifier.adjustId,
+  'adjust-user-123',
+);
 
-await AppActor.instance.setMediaSource('facebook');
-await AppActor.instance.setCampaign('spring_sale');
-await AppActor.instance.setCampaign(null); // Clear a helper field.
+await AppActor.instance.updateAttribution(
+  const AppActorAttribution(
+    provider: AppActorAttributionProvider.adjust,
+    status: AppActorAttributionStatus.nonOrganic,
+    source: 'facebook',
+    campaign: 'spring_sale',
+  ),
+);
 ```
 
 `setAttribute()` and `setAttributes()` are for developer-defined custom
@@ -147,11 +155,10 @@ and timezone. `collectDeviceIdentifiers()` remains opt-in for additional
 identifiers.
 
 Integration identifiers and attribution are separate surfaces. Use
-`setIntegrationIdentifier()` / provider helpers for external user or device IDs,
-and use `updateAttribution()` / `setMediaSource()` / `setCampaign()` /
-`setAdGroup()` / `setAd()` / `setKeyword()` / `setCreative()` for campaign
-context. Passing `null` to an attribution convenience helper clears that helper
-field through the native attribution route.
+`setIntegrationIdentifier()`, `unsetIntegrationIdentifier()`,
+`setCustomIntegrationIdentifier()`, and `unsetCustomIntegrationIdentifier()`
+for external user or device IDs, and use `updateAttribution()` for campaign
+and acquisition context.
 
 ## Purchase Sync
 

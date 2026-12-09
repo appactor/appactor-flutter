@@ -197,8 +197,14 @@ void main() {
   test(
     'integration identifiers and attribution serialize wire values',
     () async {
-      await AppActor.instance.setAppsflyerID('af-user-123');
-      await AppActor.instance.setAdjustID('adj-user-123');
+      await AppActor.instance.setIntegrationIdentifier(
+        AppActorIntegrationIdentifier.appsFlyerId,
+        'af-user-123',
+      );
+      await AppActor.instance.setIntegrationIdentifier(
+        AppActorIntegrationIdentifier.adjustId,
+        'adj-user-123',
+      );
       await AppActor.instance.updateAttribution(
         AppActorAttribution(
           provider: AppActorAttributionProvider.appleSearchAds,
@@ -219,10 +225,10 @@ void main() {
         'set_integration_identifier',
         'update_attribution',
       ]);
-      expect(executePayloadFor('set_integration_identifier'), {
-        'type': 'appsflyer_id',
-        'value': 'af-user-123',
-      });
+      expect(executePayloadsFor('set_integration_identifier'), [
+        {'type': 'appsflyer_id', 'value': 'af-user-123'},
+        {'type': 'adjust_adid', 'value': 'adj-user-123'},
+      ]);
       expect(executePayloadFor('update_attribution'), {
         'provider': 'apple_search_ads',
         'status': 'non_organic',
@@ -242,11 +248,28 @@ void main() {
     'integration identifiers reject invalid values before native call',
     () async {
       expect(
-        AppActor.instance.setAppsflyerID(' padded'),
+        AppActor.instance.setIntegrationIdentifier(
+          AppActorIntegrationIdentifier.appsFlyerId,
+          ' padded',
+        ),
         throwsA(isA<ArgumentError>()),
       );
       expect(
-        AppActor.instance.setAdjustID('x' * 1025),
+        AppActor.instance.setIntegrationIdentifier(
+          AppActorIntegrationIdentifier.adjustId,
+          'x' * 1025,
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        AppActor.instance.setCustomIntegrationIdentifier(
+          'appactor.id',
+          'val-123',
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        AppActor.instance.unsetCustomIntegrationIdentifier(r'$adjust_id'),
         throwsA(isA<ArgumentError>()),
       );
       expect(recordedCalls, isEmpty);
@@ -271,33 +294,6 @@ void main() {
         {'type': 'adjust_adid', 'value': null},
         {'type': 'kochava_device_id', 'value': null},
       ]);
-    },
-  );
-
-  test(
-    'attribution convenience helpers delegate to native merge state',
-    () async {
-      await AppActor.instance.setMediaSource('facebook');
-      await AppActor.instance.setCampaign('spring_sale');
-      await AppActor.instance.setAdGroup('lookalike_us');
-      await AppActor.instance.setAd('ad_1');
-      await AppActor.instance.setKeyword('watch faces');
-      await AppActor.instance.setCreative('video_1');
-
-      expect(wireMethods(), [
-        'set_media_source',
-        'set_campaign',
-        'set_ad_group',
-        'set_ad',
-        'set_keyword',
-        'set_creative',
-      ]);
-      expect(executePayloadFor('set_media_source'), {'value': 'facebook'});
-      expect(executePayloadFor('set_campaign'), {'value': 'spring_sale'});
-      expect(executePayloadFor('set_ad_group'), {'value': 'lookalike_us'});
-      expect(executePayloadFor('set_ad'), {'value': 'ad_1'});
-      expect(executePayloadFor('set_keyword'), {'value': 'watch faces'});
-      expect(executePayloadFor('set_creative'), {'value': 'video_1'});
     },
   );
 
@@ -329,63 +325,43 @@ void main() {
   );
 
   test(
-    'direct attribution update stays separate from native helper calls',
+    'updateAttribution sends each payload without client-side snapshot merging',
     () async {
-      await AppActor.instance.setMediaSource('facebook');
+      await AppActor.instance.updateAttribution(
+        const AppActorAttribution(
+          provider: AppActorAttributionProvider.appsFlyer,
+          source: 'facebook',
+          campaign: 'spring_sale',
+        ),
+      );
+      await AppActor.instance.logIn('identified_user');
       await AppActor.instance.updateAttribution(
         const AppActorAttribution(
           provider: AppActorAttributionProvider.custom,
           providerName: 'tiktok',
           network: 'tiktok',
-          source: 'tiktok',
         ),
       );
-      await AppActor.instance.setCampaign('spring_sale');
 
-      expect(executePayloadFor('update_attribution'), {
-        'provider': 'custom',
-        'provider_name': 'tiktok',
-        'network': 'tiktok',
-        'source': 'tiktok',
-      });
-      expect(executePayloadFor('set_media_source'), {'value': 'facebook'});
-      expect(executePayloadFor('set_campaign'), {'value': 'spring_sale'});
+      expect(wireMethods(), [
+        'update_attribution',
+        'log_in',
+        'update_attribution',
+      ]);
+      expect(executePayloadsFor('update_attribution'), [
+        {
+          'provider': 'appsflyer',
+          'source': 'facebook',
+          'campaign': 'spring_sale',
+        },
+        {
+          'provider': 'custom',
+          'provider_name': 'tiktok',
+          'network': 'tiktok',
+        },
+      ]);
     },
   );
-
-  test('attribution helper state resets across identity transitions', () async {
-    await AppActor.instance.setMediaSource('facebook');
-    await AppActor.instance.logIn('identified_user');
-    await AppActor.instance.setCampaign('spring_sale');
-
-    expect(wireMethods(), ['set_media_source', 'log_in', 'set_campaign']);
-    expect(executePayloadFor('set_media_source'), {'value': 'facebook'});
-    expect(executePayloadFor('set_campaign'), {'value': 'spring_sale'});
-  });
-
-  test('attribution helper methods serialize explicit null clears', () async {
-    await AppActor.instance.setMediaSource(null);
-    await AppActor.instance.setCampaign(null);
-    await AppActor.instance.setAdGroup(null);
-    await AppActor.instance.setAd(null);
-    await AppActor.instance.setKeyword(null);
-    await AppActor.instance.setCreative(null);
-
-    expect(wireMethods(), [
-      'set_media_source',
-      'set_campaign',
-      'set_ad_group',
-      'set_ad',
-      'set_keyword',
-      'set_creative',
-    ]);
-    expect(executePayloadFor('set_media_source'), {'value': null});
-    expect(executePayloadFor('set_campaign'), {'value': null});
-    expect(executePayloadFor('set_ad_group'), {'value': null});
-    expect(executePayloadFor('set_ad'), {'value': null});
-    expect(executePayloadFor('set_keyword'), {'value': null});
-    expect(executePayloadFor('set_creative'), {'value': null});
-  });
 
   test('attribution canonical fields and metadata keys validate', () async {
     expect(
