@@ -72,8 +72,8 @@ All models are `@immutable` with manual `fromJson()` factory constructors (no co
 
 ### Native Implementations
 
-- **iOS** (`ios/appactor_flutter/Sources/appactor_flutter/AppactorFlutterPlugin.swift`): Swift 5.9+, min iOS 16, delegates to `AppActorPlugin`, uses `AppActorPluginDelegate` protocol for events. Dual iOS integration via Swift Package Manager (`ios/appactor_flutter/Package.swift`, resolving `AppActorPlugin 0.3.0` from GitHub) and CocoaPods (`ios/appactor_flutter.podspec`, `AppActorPlugin` `0.3.0`).
-- **Android** (`android/src/main/kotlin/.../AppActorFlutterPlugin.kt`): Kotlin 2.2.20, minSdk 26, compileSdk 36, JVM target Java 11. Implements `FlutterPlugin` + `ActivityAware`. Dependency: `com.appactor:appactor-plugin:3.0.0`, hosted on Maven Central — no additional authentication required.
+- **iOS** (`ios/appactor_flutter/Sources/appactor_flutter/AppactorFlutterPlugin.swift`): Swift 5.9+, min iOS 16, delegates to `AppActorPlugin`, uses `AppActorPluginDelegate` protocol for events. Dual iOS integration via Swift Package Manager (`ios/appactor_flutter/Package.swift`, resolving `AppActorPlugin 0.3.1` from GitHub) and CocoaPods (`ios/appactor_flutter.podspec`, `AppActorPlugin` `0.3.1`).
+- **Android** (`android/src/main/kotlin/.../AppActorFlutterPlugin.kt`): Kotlin 2.2.20, minSdk 26, compileSdk 36, JVM target Java 11. Implements `FlutterPlugin` + `ActivityAware`. Dependency: `com.appactor:appactor-plugin:3.0.1`, hosted on Maven Central — no additional authentication required.
 
 ### Public API Export
 

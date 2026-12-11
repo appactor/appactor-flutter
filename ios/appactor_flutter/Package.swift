@@ -13,7 +13,7 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        .package(url: "https://github.com/appactor/appactor-ios.git", exact: "0.3.0")
+        .package(url: "https://github.com/appactor/appactor-ios.git", exact: "0.3.1")
     ],
     targets: [
         .target(

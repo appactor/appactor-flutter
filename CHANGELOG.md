@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Updated native SDK dependencies to iOS `AppActorPlugin 0.3.1` (`AppActor 0.3.1`) and Android `com.appactor:appactor-plugin:3.0.1` (`appactor-android 3.0.1`), adding HMAC-signed `X-AppActor-Experiment-Sticky` header persistence/propagation across experiment evaluation, exposures, and anonymous-to-identified login handoffs, plus Android 5xx `Retry-After` parity.
+
 ## 0.2.0
 
 - Changed, breaking: removed the 6 integration ID shortcut helpers (`setAppsflyerID`, `setAppsFlyerID`, `setAdjustID`, `setBranchID`, `setFirebaseAppInstanceID`, `setOneSignalID`) and 6 attribution shortcut helpers (`setMediaSource`, `setCampaign`, `setAdGroup`, `setAd`, `setKeyword`, `setCreative`), along with stale client-side custom attribution snapshot state (`attribution_helper_state.dart`). Use `setIntegrationIdentifier(...)` / `setCustomIntegrationIdentifier(...)` and `updateAttribution(...)` instead.
