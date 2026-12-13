@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:appactor_flutter/appactor_flutter.dart';
@@ -66,6 +67,176 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
   });
+
+  test('round trips every wire key through the method channel', () async {
+    const expected = [
+      'appsflyer_id',
+      'adjust_adid',
+      'branch_id',
+      'firebase_app_instance_id',
+      'amplitude_user_id',
+      'amplitude_device_id',
+      'mixpanel_distinct_id',
+      'fb_anon_id',
+      'onesignal_id',
+      'posthog_distinct_id',
+      'segment_anonymous_id',
+      'segment_user_id',
+      'braze_external_id',
+      'customer_io_id',
+      'clevertap_id',
+      'mparticle_id',
+      'iterable_user_id',
+      'statsig_user_id',
+      'onesignal_external_id',
+      'intercom_user_id',
+      'airship_channel_id',
+      'airship_named_user_id',
+      'singular_id',
+      'tenjin_id',
+      'airbridge_device_id',
+      'kochava_device_id',
+      'fbp',
+      'fbc',
+      'fb_login_id',
+      'ttclid',
+      'ttp',
+      'tiktok_external_id',
+      'gclid',
+      'gbraid',
+      'wbraid',
+      'sc_click_id',
+      'sc_cookie1',
+      'ga_client_id',
+      'idfa',
+      'idfv',
+      'gps_adid',
+      'app_set_id',
+    ];
+    expect(
+      AppActorIntegrationIdentifier.values.map((e) => e.wireValue),
+      expected,
+    );
+    for (final id in AppActorIntegrationIdentifier.values) {
+      expect(AppActorIntegrationIdentifier.fromString(id.name), id);
+      expect(AppActorIntegrationIdentifier.fromString(id.wireValue), id);
+      await AppActor.instance.setIntegrationIdentifier(id, 'id');
+    }
+    expect(executePayloadsFor('set_integration_identifier'), [
+      for (final wire in expected) {'type': wire, 'value': 'id'},
+    ]);
+  });
+
+  test('dispatches only valid click IDs and campaign fields', () async {
+    await AppActor.instance.collectAttributionFromUrl(
+      "app://open?ttclid=&gclid=%0A&fbclid=%ZZ&gbraid=${'x' * 256}#?gclid=x",
+    );
+    expect(recordedCalls, isEmpty);
+    await AppActor.instance.collectAttributionFromUrl(
+      'app://open?ttclid=t&gclid=g&gclid=later&gbraid=b&wbraid=w&fbclid=f'
+      '&utm_source=shop&utm_medium=cpc&utm_campaign=Big+Sale&utm_term=caf%C3%A9&utm_content=ad&utm_id=42&ip=ignored',
+    );
+    expect(executePayloadsFor('set_integration_identifier'), [
+      {'type': 'ttclid', 'value': 't'},
+      {'type': 'gclid', 'value': 'g'},
+      {'type': 'gbraid', 'value': 'b'},
+      {'type': 'wbraid', 'value': 'w'},
+    ]);
+    expect(executePayloadFor('update_attribution'), {
+      'provider': 'deep_link',
+      'network': 'shop',
+      'provider_name': 'shop',
+      'source': 'shop',
+      'medium': 'cpc',
+      'campaign': 'Big Sale',
+      'keyword': 'café',
+      'creative': 'ad',
+      'campaign_id': '42',
+      'click_id': 't',
+      'metadata': {'fbclid': 'f'},
+    });
+  });
+
+  test(
+    'accepts raw Unicode and mixed escapes and rejects invisible fields',
+    () async {
+      await AppActor.instance.collectAttributionFromUrl(
+        'app://x?utm_campaign=yaz_kampanyası+🔥%20café&utm_term=%EF%BB%BF&utm_source=%E2%80%8B&fbclid=f',
+      );
+      expect(executePayloadFor('update_attribution'), {
+        'provider': 'deep_link',
+        'network': 'deep_link',
+        'source': 'deep_link',
+        'provider_name': 'deep_link',
+        'campaign': 'yaz_kampanyası 🔥 café',
+        'click_id': 'f',
+        'metadata': {'fbclid': 'f'},
+      });
+      await AppActor.instance.collectAttributionFromUrl(
+        'app://x?wbraid=w&gbraid=b&gclid=g&utm_source=google',
+      );
+      final last = executePayloadsFor('update_attribution').last;
+      expect(last['click_id'], 'g');
+      expect(last['network'], 'google');
+      expect(last['provider_name'], 'google');
+    },
+  );
+
+  test('respects URL and field boundaries', () async {
+    for (final entry in {
+      'utm_source': 64,
+      'utm_id': 120,
+      'fbclid': 255,
+    }.entries) {
+      final url = 'app://o?${entry.key}=${"x" * entry.value}';
+      await AppActor.instance.collectAttributionFromUrl(url);
+      await AppActor.instance.collectAttributionFromUrl('${url}x');
+    }
+    final url = 'app://o?fbclid=f#'.padRight(8192, 'x');
+    await AppActor.instance.collectAttributionFromUrl(url);
+    await AppActor.instance.collectAttributionFromUrl('${url}x');
+    expect(wireMethods(), List.filled(4, 'update_attribution'));
+  });
+
+  test('reset stops the remaining writes for an older link', () async {
+    final resume = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          final result = await handleCall(call);
+          if (recordedCalls.length == 1) await resume.future;
+          return result;
+        });
+    final collecting = AppActor.instance.collectAttributionFromUrl(
+      'app://o?gclid=g&gbraid=b',
+    );
+    await AppActor.instance.reset();
+    resume.complete();
+    await collecting;
+    expect(wireMethods(), ['set_integration_identifier', 'reset']);
+  });
+
+  test(
+    'a failed ID is reported after sending the other ID and campaign',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            final result = await handleCall(call);
+            if (recordedCalls.length == 1) {
+              throw PlatformException(code: 'failed');
+            }
+            return result;
+          });
+      await expectLater(
+        AppActor.instance.collectAttributionFromUrl('app://o?gclid=g&gbraid=b'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(wireMethods(), [
+        'set_integration_identifier',
+        'set_integration_identifier',
+        'update_attribution',
+      ]);
+    },
+  );
 
   test(
     'setAttributes normalizes values and uses the set_attributes wire method',

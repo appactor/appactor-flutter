@@ -52,6 +52,10 @@ identifiers.
 
 ## Integration Identifiers
 
+`AppActorIntegrationIdentifier.oneSignalPlayerId` still sends `onesignal_id`.
+Use `AppActorIntegrationIdentifier.oneSignalExternalId` for `onesignal_external_id`.
+The enum now covers 42 wire keys.
+
 Use `setIntegrationIdentifier()`, `unsetIntegrationIdentifier()`,
 `setCustomIntegrationIdentifier()`, and `unsetCustomIntegrationIdentifier()` for
 external user or device IDs:
@@ -78,6 +82,10 @@ These values are routed to the integration identifier backend path, not the
 custom attribute path.
 
 ## Attribution
+
+Pass the incoming link string to `await AppActor.instance.collectAttributionFromUrl(url)`.
+The helper forwards only recognized values through the existing identifier and
+attribution calls. Await it before changing the current user.
 
 Use `updateAttribution()` for acquisition and campaign context:
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../appactor.dart';
 import '../appactor_platform.dart';
 import '../internal/attribute_key_policy.dart';
+import '../internal/attribution_url.dart';
 import '../internal/method_names.dart';
 import '../models/attributes.dart';
 
@@ -111,6 +112,44 @@ extension AppActorAttributes on AppActor {
       'type': type,
       'value': null,
     });
+  }
+
+  /// Collects supported campaign fields from a link supplied by the host app.
+  Future<void> collectAttributionFromUrl(String url) async {
+    final fields = parseAttributionUrl(url);
+    if (fields.isEmpty) return;
+    final version = AppActorPlatform.identityVersion;
+    (Object, StackTrace)? failure;
+    for (final entry in fields.entries) {
+      if (version != AppActorPlatform.identityVersion) break;
+      if (clickKeys.contains(entry.key) && entry.key != 'fbclid') {
+        try {
+          await setCustomIntegrationIdentifier(entry.key, entry.value);
+        } catch (error, stack) {
+          // A rejected ID must not discard the other IDs or the campaign.
+          failure ??= (error, stack);
+        }
+      }
+    }
+    final source = fields['utm_source'] ?? 'deep_link';
+    if (version == AppActorPlatform.identityVersion) {
+      await updateAttribution(
+        AppActorAttribution.customProvider(
+          'deep_link',
+          source: source,
+          network: source,
+          providerName: source,
+          medium: fields['utm_medium'],
+          campaignId: fields['utm_id'],
+          campaign: fields['utm_campaign'],
+          keyword: fields['utm_term'],
+          creative: fields['utm_content'],
+          clickId: clickKeys.map((key) => fields[key]).nonNulls.firstOrNull,
+          metadata: {if (fields['fbclid'] case final String id) 'fbclid': id},
+        ),
+      );
+    }
+    if (failure != null) Error.throwWithStackTrace(failure.$1, failure.$2);
   }
 
   /// Updates acquisition attribution through the native attribution route.

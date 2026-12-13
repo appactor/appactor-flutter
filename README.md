@@ -21,18 +21,18 @@ AppActor handles in-app purchases, subscriptions, and entitlements so you can fo
 
 ```yaml
 dependencies:
-  appactor_flutter: ^0.2.2
+  appactor_flutter: ^0.2.3
 ```
 
 ### iOS (`Swift Package Manager` / `Podfile`)
 
-`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.2`) are resolved directly from GitHub with no `Podfile` configuration required.
+`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.3`) are resolved directly from GitHub with no `Podfile` configuration required.
 
 For apps still using **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile` (CocoaPods Trunk became read-only on December 2, 2026):
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.2'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.2'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.3'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.3'
 ```
 
 ## Quick Start
@@ -159,6 +159,34 @@ Integration identifiers and attribution are separate surfaces. Use
 `setCustomIntegrationIdentifier()`, and `unsetCustomIntegrationIdentifier()`
 for external user or device IDs, and use `updateAttribution()` for campaign
 and acquisition context.
+
+### Campaign links and integration IDs
+
+Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
+The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
+`wbraid` as integration IDs. The first available ID in that order, then
+`fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
+metadata separately from `fbc`.
+
+`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
+`utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
+The provider is `deep_link`. The first valid `utm_source` sets `source`,
+`network` and `provider_name`, with `deep_link` as the fallback. The first
+valid value wins per key. Empty values, control characters, zero-width spaces,
+byte order marks and oversized values are skipped. Limits in UTF-16 units
+are 8192 per link, 64 for source, 120 for campaign ID and 255 for other
+values. No full URL or IP is sent.
+
+`AppActorIntegrationIdentifier` supports 42 keys. `oneSignalPlayerId` still sends
+`onesignal_id`. Use `oneSignalExternalId` for `onesignal_external_id`.
+Await link collection before switching users. A reset, login, logout or new
+configuration on this instance stops the remaining writes. If an ID write
+fails, the helper still attempts the other IDs and campaign for the same
+user and reports the error. The helper works with the current native pins.
+Additional device IDs from `collectDeviceIdentifiers()` require
+the updated native plugins. On iOS, IDFA requires existing ATT authorization
+and host-loaded AppTrackingTransparency and AdSupport. On Android, GAID and
+App Set ID require their respective optional Play Services libraries.
 
 ## Purchase Sync
 
