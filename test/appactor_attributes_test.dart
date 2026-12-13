@@ -67,6 +67,93 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  test('round trips every wire key through the method channel', () async {
+    const expected = [
+      'appsflyer_id',
+      'adjust_adid',
+      'branch_id',
+      'firebase_app_instance_id',
+      'amplitude_user_id',
+      'amplitude_device_id',
+      'mixpanel_distinct_id',
+      'fb_anon_id',
+      'onesignal_id',
+      'posthog_distinct_id',
+      'segment_anonymous_id',
+      'segment_user_id',
+      'braze_external_id',
+      'customer_io_id',
+      'clevertap_id',
+      'mparticle_id',
+      'iterable_user_id',
+      'statsig_user_id',
+      'onesignal_external_id',
+      'intercom_user_id',
+      'airship_channel_id',
+      'airship_named_user_id',
+      'singular_id',
+      'tenjin_id',
+      'airbridge_device_id',
+      'kochava_device_id',
+      'fbp',
+      'fbc',
+      'fb_login_id',
+      'ttclid',
+      'ttp',
+      'tiktok_external_id',
+      'gclid',
+      'gbraid',
+      'wbraid',
+      'sc_click_id',
+      'sc_cookie1',
+      'ga_client_id',
+      'idfa',
+      'idfv',
+      'gps_adid',
+      'app_set_id',
+    ];
+    expect(
+      AppActorIntegrationIdentifier.values.map((e) => e.wireValue),
+      expected,
+    );
+    for (final id in AppActorIntegrationIdentifier.values) {
+      expect(AppActorIntegrationIdentifier.fromString(id.name), id);
+      expect(AppActorIntegrationIdentifier.fromString(id.wireValue), id);
+      await AppActor.instance.setIntegrationIdentifier(id, 'id');
+    }
+    expect(executePayloadsFor('set_integration_identifier'), [
+      for (final wire in expected) {'type': wire, 'value': 'id'},
+    ]);
+  });
+
+  test('dispatches only valid click IDs and campaign fields', () async {
+    await AppActor.instance.collectAttributionFromUrl(
+      "app://open?ttclid=&gclid=%0A&fbclid=%ZZ&gbraid=${'x' * 256}#?gclid=x",
+    );
+    expect(recordedCalls, isEmpty);
+    await AppActor.instance.collectAttributionFromUrl(
+      'app://open?ttclid=t&gclid=g&gclid=later&gbraid=b&wbraid=w&fbclid=f'
+      '&utm_source=shop&utm_medium=cpc&utm_campaign=Big+Sale&utm_term=caf%C3%A9&utm_content=ad&utm_id=42&ip=ignored',
+    );
+    expect(executePayloadsFor('set_integration_identifier'), [
+      {'type': 'ttclid', 'value': 't'},
+      {'type': 'gclid', 'value': 'g'},
+      {'type': 'gbraid', 'value': 'b'},
+      {'type': 'wbraid', 'value': 'w'},
+    ]);
+    expect(executePayloadFor('update_attribution'), {
+      'provider': 'deep_link',
+      'source': 'shop',
+      'medium': 'cpc',
+      'campaign': 'Big Sale',
+      'keyword': 'café',
+      'creative': 'ad',
+      'campaign_id': '42',
+      'click_id': 't',
+      'metadata': {'fbclid': 'f'},
+    });
+  });
+
   test(
     'setAttributes normalizes values and uses the set_attributes wire method',
     () async {

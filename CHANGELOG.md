@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added 33 integration identifier keys while preserving the original nine wire values.
+- Added `collectAttributionFromUrl` for campaign parameters and TikTok, Google and Meta click IDs.
+- Preserved `oneSignalPlayerId` as `onesignal_id` and added `oneSignalExternalId` as `onesignal_external_id`. Native SDK versions are unchanged.
+
 ## 0.2.2
 
 - Updated native SDK dependencies to iOS `AppActorPlugin 0.3.2` (`AppActor 0.3.2`) and Android `com.appactor:appactor-plugin:3.0.2` (`appactor-android 3.0.2`), aligning plugin bridges with native DX cleanups while keeping the cross-platform wire contract unchanged.
