@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Updated native SDK dependencies to iOS `AppActorPlugin 0.3.2` (`AppActor 0.3.2`) and Android `com.appactor:appactor-plugin:3.0.2` (`appactor-android 3.0.2`), aligning plugin bridges with native DX cleanups while keeping the cross-platform wire contract unchanged.
+
 ## 0.2.1
 
 - Updated native SDK dependencies to iOS `AppActorPlugin 0.3.1` (`AppActor 0.3.1`) and Android `com.appactor:appactor-plugin:3.0.1` (`appactor-android 3.0.1`), adding HMAC-signed `X-AppActor-Experiment-Sticky` header persistence/propagation across experiment evaluation, exposures, and anonymous-to-identified login handoffs, plus Android 5xx `Retry-After` parity.
