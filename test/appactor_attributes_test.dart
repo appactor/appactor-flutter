@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:appactor_flutter/appactor_flutter.dart';
@@ -143,6 +144,8 @@ void main() {
     ]);
     expect(executePayloadFor('update_attribution'), {
       'provider': 'deep_link',
+      'network': 'shop',
+      'provider_name': 'shop',
       'source': 'shop',
       'medium': 'cpc',
       'campaign': 'Big Sale',
@@ -153,6 +156,87 @@ void main() {
       'metadata': {'fbclid': 'f'},
     });
   });
+
+  test(
+    'accepts raw Unicode and mixed escapes and rejects invisible fields',
+    () async {
+      await AppActor.instance.collectAttributionFromUrl(
+        'app://x?utm_campaign=yaz_kampanyası+🔥%20café&utm_term=%EF%BB%BF&utm_source=%E2%80%8B&fbclid=f',
+      );
+      expect(executePayloadFor('update_attribution'), {
+        'provider': 'deep_link',
+        'network': 'deep_link',
+        'source': 'deep_link',
+        'provider_name': 'deep_link',
+        'campaign': 'yaz_kampanyası 🔥 café',
+        'click_id': 'f',
+        'metadata': {'fbclid': 'f'},
+      });
+      await AppActor.instance.collectAttributionFromUrl(
+        'app://x?wbraid=w&gbraid=b&gclid=g&utm_source=google',
+      );
+      final last = executePayloadsFor('update_attribution').last;
+      expect(last['click_id'], 'g');
+      expect(last['network'], 'google');
+      expect(last['provider_name'], 'google');
+    },
+  );
+
+  test('respects URL and field boundaries', () async {
+    for (final entry in {
+      'utm_source': 64,
+      'utm_id': 120,
+      'fbclid': 255,
+    }.entries) {
+      final url = 'app://o?${entry.key}=${"x" * entry.value}';
+      await AppActor.instance.collectAttributionFromUrl(url);
+      await AppActor.instance.collectAttributionFromUrl('${url}x');
+    }
+    final url = 'app://o?fbclid=f#'.padRight(8192, 'x');
+    await AppActor.instance.collectAttributionFromUrl(url);
+    await AppActor.instance.collectAttributionFromUrl('${url}x');
+    expect(wireMethods(), List.filled(4, 'update_attribution'));
+  });
+
+  test('reset stops the remaining writes for an older link', () async {
+    final resume = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          final result = await handleCall(call);
+          if (recordedCalls.length == 1) await resume.future;
+          return result;
+        });
+    final collecting = AppActor.instance.collectAttributionFromUrl(
+      'app://o?gclid=g&gbraid=b',
+    );
+    await AppActor.instance.reset();
+    resume.complete();
+    await collecting;
+    expect(wireMethods(), ['set_integration_identifier', 'reset']);
+  });
+
+  test(
+    'a failed ID is reported after sending the other ID and campaign',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            final result = await handleCall(call);
+            if (recordedCalls.length == 1) {
+              throw PlatformException(code: 'failed');
+            }
+            return result;
+          });
+      await expectLater(
+        AppActor.instance.collectAttributionFromUrl('app://o?gclid=g&gbraid=b'),
+        throwsA(isA<PlatformException>()),
+      );
+      expect(wireMethods(), [
+        'set_integration_identifier',
+        'set_integration_identifier',
+        'update_attribution',
+      ]);
+    },
+  );
 
   test(
     'setAttributes normalizes values and uses the set_attributes wire method',

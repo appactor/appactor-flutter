@@ -26,13 +26,23 @@ Map<String, String> parseAttributionUrl(String url) {
     if (fields.containsKey(key) || (!click && !_utms.contains(key))) continue;
     final String decoded;
     try {
-      decoded = Uri.decodeQueryComponent(pair.substring(separator + 1));
+      // Dart's query decoder requires ASCII input. Encode only raw non-ASCII
+      // runs so existing percent escapes and form-style '+' are decoded once.
+      final raw = pair.substring(separator + 1);
+      if (raw.runes.any((r) => r >= 0xd800 && r <= 0xdfff)) continue;
+      final encoded = raw.replaceAllMapped(
+        RegExp(r'[^\x00-\x7f]+'),
+        (match) => Uri.encodeComponent(match[0]!),
+      );
+      decoded = Uri.decodeQueryComponent(encoded);
     } on FormatException {
       continue;
     } on ArgumentError {
       continue;
     }
-    if (RegExp(r'[\x00-\x1f\x7f-\x9f\ufffd]').hasMatch(decoded)) continue;
+    if (RegExp(r'[\x00-\x1f\x7f-\x9f\u200b\ufeff\ufffd]').hasMatch(decoded)) {
+      continue;
+    }
     final value = decoded.trim();
     final limit = switch (key) {
       'utm_source' => 64,
