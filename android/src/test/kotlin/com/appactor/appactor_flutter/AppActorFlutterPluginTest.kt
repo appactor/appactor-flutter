@@ -1,5 +1,7 @@
 package com.appactor.appactor_flutter
 
+import android.app.Activity
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import android.content.Context
 import com.appactor.plugin.AppActorPlugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -51,6 +53,28 @@ internal class AppActorFlutterPluginTest {
     private fun detach(plugin: AppActorFlutterPlugin) {
         attached.remove(plugin)
         plugin.onDetachedFromEngine(Mockito.mock(FlutterPlugin.FlutterPluginBinding::class.java))
+    }
+
+    @Test
+    fun staleActivityDetachKeepsNewEngine() {
+        fun binding(): ActivityPluginBinding {
+            val activity = Mockito.mock(Activity::class.java)
+            return Mockito.mock(ActivityPluginBinding::class.java).also {
+                Mockito.`when`(it.activity).thenReturn(activity)
+            }
+        }
+        val first = attach()
+        val second = attach()
+        val latest = binding()
+        first.onAttachedToActivity(binding())
+        second.onAttachedToActivity(latest)
+        first.onDetachedFromActivityForConfigChanges()
+        assertEquals(latest.activity, AppActorFlutterPlugin.currentActivity)
+        first.onReattachedToActivityForConfigChanges(latest)
+        second.onDetachedFromActivity()
+        assertEquals(latest.activity, AppActorFlutterPlugin.currentActivity)
+        detach(first)
+        assertNull(AppActorFlutterPlugin.currentActivity)
     }
 
     private fun listen(plugin: AppActorFlutterPlugin) {

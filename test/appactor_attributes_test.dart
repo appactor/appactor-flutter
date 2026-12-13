@@ -202,10 +202,10 @@ void main() {
     final resume = Completer<void>();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-          final result = await handleCall(call);
-          if (recordedCalls.length == 1) await resume.future;
-          return result;
-        });
+      final result = await handleCall(call);
+      if (recordedCalls.length == 1) await resume.future;
+      return result;
+    });
     final collecting = AppActor.instance.collectAttributionFromUrl(
       'app://o?gclid=g&gbraid=b',
     );
@@ -220,15 +220,16 @@ void main() {
     () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-            final result = await handleCall(call);
-            if (recordedCalls.length == 1) {
-              throw PlatformException(code: 'failed');
-            }
-            return result;
-          });
+        final result = await handleCall(call);
+        if (recordedCalls.length == 1) {
+          throw PlatformException(code: 'failed');
+        }
+        return result;
+      });
       await expectLater(
         AppActor.instance.collectAttributionFromUrl('app://o?gclid=g&gbraid=b'),
-        throwsA(isA<PlatformException>()),
+        throwsA(
+            isA<AppActorError>().having((e) => e.detail, 'detail', 'failed')),
       );
       expect(wireMethods(), [
         'set_integration_identifier',

@@ -22,6 +22,10 @@ class AppActorError implements Exception {
   bool get isSdkError => code >= 2000;
   bool get isTransient => detail?.contains('transient=true') == true;
 
+  static const codeNullResponse = 1097;
+  static const codeInvalidJson = 1098;
+  static const codeNativeBridge = 1099;
+
   // SDK error code constants
   static const codeNotConfigured = 2001;
   static const codeAlreadyConfigured = 2002;

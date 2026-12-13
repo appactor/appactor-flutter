@@ -1,5 +1,7 @@
 package com.appactor.appactor_flutter
 
+import android.app.Activity
+import java.lang.ref.WeakReference
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -11,6 +13,7 @@ import com.appactor.plugin.AppActorPlugin
 import com.appactor.plugin.events.PluginEventListener
 
 class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
+    private var attachedActivity: WeakReference<Activity>? = null
     private var channel: MethodChannel? = null
 
     // An engine that never uses AppActor (firebase_messaging's background isolate) gets no
@@ -30,6 +33,7 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        onDetachedFromActivity()
         channel?.setMethodCallHandler(null)
         engines.remove(this)
         if (engines.isEmpty()) {
@@ -57,22 +61,32 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        attachedActivity = WeakReference(binding.activity)
+        activeActivity = attachedActivity
         AppActorPlugin.setActivity(binding.activity)
     }
 
     override fun onDetachedFromActivity() {
-        AppActorPlugin.setActivity(null)
+        val previous = attachedActivity ?: return
+        attachedActivity = null
+        // Compare the attachment itself. Two engines can share one Activity.
+        if (activeActivity === previous) {
+            activeActivity = null
+            AppActorPlugin.setActivity(null)
+        }
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        AppActorPlugin.setActivity(binding.activity)
+        onAttachedToActivity(binding)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
-        AppActorPlugin.setActivity(null)
+        onDetachedFromActivity()
     }
 
     companion object {
+        private var activeActivity: WeakReference<Activity>? = null
+        internal val currentActivity: Activity? get() = activeActivity?.get()
         private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
         // The SDK has one event listener per process; firebase_messaging's background

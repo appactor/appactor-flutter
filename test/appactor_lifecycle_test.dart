@@ -54,7 +54,8 @@ void main() {
     return jsonDecode(args['json'] as String) as Map<String, dynamic>;
   }
 
-  Future<void> emitNativeEvent(String name, Map<String, dynamic> payload) async {
+  Future<void> emitNativeEvent(
+      String name, Map<String, dynamic> payload) async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final completion = Completer<void>();
@@ -100,6 +101,34 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+  });
+
+  test('install referrer follows the Flutter target platform', () async {
+    await AppActor.instance.enableInstallReferrer();
+    expect(recordedCalls, isEmpty);
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await AppActor.instance.enableInstallReferrer();
+    expect(wireMethods(), ['enable_install_referrer']);
+  });
+
+  test('bridge failures use structured error codes', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    Future<void> check(int code) => expectLater(
+          AppActorPlatform.execute('test'),
+          throwsA(isA<AppActorError>().having((e) => e.code, 'code', code)),
+        );
+    messenger.setMockMethodCallHandler(channel, null);
+    await check(1099);
+    messenger.setMockMethodCallHandler(
+        channel, (_) async => throw PlatformException(code: 'failed'));
+    await check(1099);
+    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    await check(1097);
+    for (final bad in ['[', '[]', '{"error":true}', 12]) {
+      messenger.setMockMethodCallHandler(channel, (_) async => bad);
+      await check(1098);
+    }
   });
 
   test(
@@ -216,7 +245,8 @@ void main() {
     },
   );
 
-  test('the handler is registered with native so it sends events here', () async {
+  test('the handler is registered with native so it sends events here',
+      () async {
     await AppActor.instance.configure('pk_test_123');
 
     expect(listenCalls, 1);
@@ -243,7 +273,8 @@ void main() {
       expect(await drainIntentIds(), isEmpty);
     });
 
-    test('a listener that stops after one leaves the rest for the next', () async {
+    test('a listener that stops after one leaves the rest for the next',
+        () async {
       await emitIntent('intent_1');
       await emitIntent('intent_2');
 
@@ -258,7 +289,8 @@ void main() {
         await emitIntent('intent_$i');
       }
 
-      expect(await drainIntentIds(), [for (var i = 2; i <= 11; i++) 'intent_$i']);
+      expect(
+          await drainIntentIds(), [for (var i = 2; i <= 11; i++) 'intent_$i']);
     });
 
     test('one the native side has forgotten is not delivered', () async {

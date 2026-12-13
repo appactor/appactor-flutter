@@ -4,7 +4,7 @@ version: 0.2.3
 homepage: https://github.com/appactor/appactor-flutter
 
 environment:
-  sdk: ^3.11.4
+  sdk: ^3.0.0
   flutter: '>=3.3.0'
 
 dependencies:

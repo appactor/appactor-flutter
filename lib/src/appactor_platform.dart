@@ -87,7 +87,8 @@ class AppActorPlatform {
       final name = args['name'] as String;
       if (name == 'sdk_log') {
         if (kDebugMode) {
-          final data = jsonDecode(args['json'] as String) as Map<String, dynamic>;
+          final data =
+              jsonDecode(args['json'] as String) as Map<String, dynamic>;
           final level = (data['level'] as String? ?? 'info').toUpperCase();
           final category = data['category'] as String? ?? '';
           final message = data['message'] as String? ?? '';
@@ -127,30 +128,47 @@ class AppActorPlatform {
       _identityVersion++;
     }
     final json = params != null ? jsonEncode(params) : '{}';
-    final response = await _channel.invokeMethod<String>('execute', {
-      'method': method,
-      'json': json,
-    });
-    if (response == null) {
-      throw const AppActorError(
-          code: 1001, message: 'Null response from native');
-    }
-    final Map<String, dynamic> decoded;
     try {
-      decoded = jsonDecode(response) as Map<String, dynamic>;
+      final response = await _channel.invokeMethod<String>('execute', {
+        'method': method,
+        'json': json,
+      });
+      if (response == null) {
+        throw const AppActorError(
+          code: AppActorError.codeNullResponse,
+          message: 'Null response from native',
+        );
+      }
+      final decoded = jsonDecode(response) as Map<String, dynamic>;
+      if (decoded.containsKey('error')) {
+        throw AppActorError.fromJson(decoded['error'] as Map<String, dynamic>);
+      }
+      final success = decoded['success'];
+      if (success is Map<String, dynamic>) return success;
+      return {'value': success};
+    } on MissingPluginException catch (e) {
+      throw AppActorError(
+        code: AppActorError.codeNativeBridge,
+        message: e.message ?? 'AppActor native plugin is missing',
+      );
+    } on PlatformException catch (e) {
+      throw AppActorError(
+        code: AppActorError.codeNativeBridge,
+        message: e.message ?? 'Native call failed',
+        detail: e.code,
+      );
     } on FormatException catch (e) {
       throw AppActorError(
-          code: 1002,
-          message: 'Invalid JSON from native',
-          detail: e.message);
+        code: AppActorError.codeInvalidJson,
+        message: 'Invalid JSON from native',
+        detail: e.message,
+      );
+    } on TypeError catch (e) {
+      throw AppActorError(
+        code: AppActorError.codeInvalidJson,
+        message: 'Invalid response type from native',
+        detail: e.toString(),
+      );
     }
-    if (decoded.containsKey('error')) {
-      throw AppActorError.fromJson(decoded['error'] as Map<String, dynamic>);
-    }
-    final success = decoded['success'];
-    if (success is Map) {
-      return success as Map<String, dynamic>;
-    }
-    return {'value': success};
   }
 }
