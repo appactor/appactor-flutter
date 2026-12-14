@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4
+
+- Updated native SDK dependencies to iOS `AppActorPlugin 0.3.4` (`AppActor 0.3.4`) and Android `com.appactor:appactor-plugin:3.0.4` (`appactor-android 3.0.4`), resolving Android `CancellationException` bridge hangs, 3-day Play auto-refund edge cases, and iOS offline StoreKit / retry backoff issues.
+- Restored surviving Flutter engine activities cleanly on multi-Activity LIFO detach instead of clearing `AppActorPlugin` to `null`.
+- Replaced `dart:io` `Platform` checks across `lib/` with `defaultTargetPlatform`, wrapped platform/type bridge exceptions into structured `AppActorError` (`1097–1099`), and aligned `pubspec.yaml` (`sdk: ^3.0.0`, `flutter: '>=3.10.0'`).
+
 ## 0.2.3
 
 - Updated native SDK dependencies to iOS `AppActorPlugin 0.3.3` (`AppActor 0.3.3`) and Android `com.appactor:appactor-plugin:3.0.3` (`appactor-android 3.0.3`).
