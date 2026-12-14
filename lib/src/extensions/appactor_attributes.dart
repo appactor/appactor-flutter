@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
+
 import '../appactor.dart';
 import '../appactor_platform.dart';
 import '../internal/attribute_key_policy.dart';
@@ -64,6 +67,39 @@ extension AppActorAttributes on AppActor {
     });
   }
 
+  /// Updates only the supplied Google DMA and IAB TCF signals on iOS and Android.
+  /// Null fields are unchanged. A TC string must be 1–1024 UTF-8 bytes without
+  /// whitespace. Web validates the input without storing or sending it.
+  Future<void> setAdConsent({
+    bool? adUserData,
+    bool? adPersonalization,
+    String? tcString,
+  }) async {
+    if (tcString != null &&
+        (tcString.isEmpty ||
+            tcString.length > 1024 ||
+            // Include Foundation's zero-width space and Kotlin's ASCII separators.
+            RegExp(r'[\s\u001c-\u001f\u0085\u200b]').hasMatch(tcString) ||
+            utf8.encode(tcString).length > 1024)) {
+      throw ArgumentError(
+        'tcString must be 1–1024 UTF-8 bytes without whitespace.',
+      );
+    }
+    final params = {
+      if (adUserData != null) 'ad_user_data': adUserData,
+      if (adPersonalization != null) 'ad_personalization': adPersonalization,
+      if (tcString != null) 'tc_string': tcString,
+    };
+    if (params.isEmpty || kIsWeb) return;
+    await AppActorPlatform.execute(MethodNames.setAdConsent, params);
+  }
+
+  /// Reads IABTCF_TCString once from Android preferences. No-op elsewhere.
+  Future<void> collectIabTcfConsent() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await AppActorPlatform.execute(MethodNames.collectIabTcfConsent);
+  }
+
   /// Collects optional native device identifiers through the platform SDK.
   ///
   /// Privacy-safe profile context such as SDK version, app version, platform,
@@ -115,20 +151,26 @@ extension AppActorAttributes on AppActor {
   }
 
   /// Collects supported campaign fields from a link supplied by the host app.
+  /// A valid fbclid is kept in metadata and yields one timestamped fbc ID.
   Future<void> collectAttributionFromUrl(String url) async {
     final fields = parseAttributionUrl(url);
     if (fields.isEmpty) return;
     final version = AppActorPlatform.identityVersion;
+    final identifiers = {
+      for (final entry in fields.entries)
+        if (clickKeys.contains(entry.key) && entry.key != 'fbclid')
+          entry.key: entry.value,
+      if (fields['fbclid'] case final String id)
+        'fbc': 'fb.1.${DateTime.now().millisecondsSinceEpoch}.$id',
+    };
     (Object, StackTrace)? failure;
-    for (final entry in fields.entries) {
+    for (final entry in identifiers.entries) {
       if (version != AppActorPlatform.identityVersion) break;
-      if (clickKeys.contains(entry.key) && entry.key != 'fbclid') {
-        try {
-          await setCustomIntegrationIdentifier(entry.key, entry.value);
-        } catch (error, stack) {
-          // A rejected ID must not discard the other IDs or the campaign.
-          failure ??= (error, stack);
-        }
+      try {
+        await setCustomIntegrationIdentifier(entry.key, entry.value);
+      } catch (error, stack) {
+        // A rejected ID must not discard the other IDs or the campaign.
+        failure ??= (error, stack);
       }
     }
     final source = fields['utm_source'] ?? 'deep_link';

@@ -92,7 +92,18 @@ enum AppActorIntegrationIdentifier {
   idfa,
   idfv,
   gpsAdid,
-  appSetId;
+  appSetId,
+  appMetricaProfileId,
+  appMetricaDeviceId,
+  cleverTapObjectId,
+  cleverTapIdentity,
+  mParticleMpid,
+  appsFlyerCustomerUserId,
+  brazeId,
+  brazeAlias,
+  customerIoCioId,
+  fireAdid,
+  androidId;
 
   String get wireValue => switch (this) {
     appsFlyerId => 'appsflyer_id',
@@ -137,6 +148,17 @@ enum AppActorIntegrationIdentifier {
     idfv => 'idfv',
     gpsAdid => 'gps_adid',
     appSetId => 'app_set_id',
+    appMetricaProfileId => 'appmetrica_profile_id',
+    appMetricaDeviceId => 'appmetrica_device_id',
+    cleverTapObjectId => 'clevertap_object_id',
+    cleverTapIdentity => 'clevertap_identity',
+    mParticleMpid => 'mpid',
+    appsFlyerCustomerUserId => 'appsflyer_customer_user_id',
+    brazeId => 'braze_id',
+    brazeAlias => 'braze_alias',
+    customerIoCioId => 'cio_id',
+    fireAdid => 'fire_adid',
+    androidId => 'android_id',
   };
 
   static AppActorIntegrationIdentifier? fromString(String? value) {

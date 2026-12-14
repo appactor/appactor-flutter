@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/appactor/appactor-ios.git",
       "state" : {
-        "revision" : "a9e755df99238df9a0b198adc510735e1184d36b",
-        "version" : "0.3.3"
+        "revision" : "e02255a7586efe7dc1364437c488c729458c4a73",
+        "version" : "0.3.6"
       }
     }
   ],

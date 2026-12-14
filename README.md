@@ -21,18 +21,18 @@ AppActor handles in-app purchases, subscriptions, and entitlements so you can fo
 
 ```yaml
 dependencies:
-  appactor_flutter: ^0.2.4
+  appactor_flutter: ^0.2.5
 ```
 
 ### iOS (`Swift Package Manager` / `Podfile`)
 
-`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.4`) are resolved directly from GitHub with no `Podfile` configuration required.
+`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.6`) are resolved directly from GitHub with no `Podfile` configuration required.
 
 For apps still using **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile` (CocoaPods Trunk became read-only on December 2, 2026):
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.4'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.4'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.6'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.6'
 ```
 
 ## Quick Start
@@ -160,13 +160,30 @@ Integration identifiers and attribution are separate surfaces. Use
 for external user or device IDs, and use `updateAttribution()` for campaign
 and acquisition context.
 
+### Advertising consent
+
+Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.2.5` via iOS `0.3.6` and Android `3.0.6`).
+
+```dart
+await AppActor.instance.setAdConsent(adUserData: false, adPersonalization: false);
+await AppActor.instance.collectIabTcfConsent();
+```
+
+Pass the user's Google DMA choices and optional IAB TCF v2 `tcString` to
+`setAdConsent`. Omitted or null fields stay unchanged. A TC string must
+contain 1–1024 UTF-8 bytes and no whitespace. On Android,
+`collectIabTcfConsent()` reads `IABTCF_TCString` from default preferences
+once per call. It does nothing on iOS. On web, both methods skip storage
+and transmission. Input validation still applies.
+
 ### Campaign links and integration IDs
 
 Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
 The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
 `wbraid` as integration IDs. The first available ID in that order, then
 `fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
-metadata separately from `fbc`.
+metadata. A valid `fbclid` also creates one `fbc` integration ID in the
+format `fb.1.<timestampMs>.<fbclid>` using Unix time in milliseconds.
 
 `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
 `utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
@@ -177,7 +194,7 @@ byte order marks and oversized values are skipped. Limits in UTF-16 units
 are 8192 per link, 64 for source, 120 for campaign ID and 255 for other
 values. No full URL or IP is sent.
 
-`AppActorIntegrationIdentifier` supports 42 keys. `oneSignalPlayerId` still sends
+`AppActorIntegrationIdentifier` supports 53 keys. `oneSignalPlayerId` still sends
 `onesignal_id`. Use `oneSignalExternalId` for `onesignal_external_id`.
 Await link collection before switching users. A reset, login, logout or new
 configuration on this instance stops the remaining writes. If an ID write

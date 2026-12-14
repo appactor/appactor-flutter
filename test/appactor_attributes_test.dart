@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:appactor_flutter/appactor_flutter.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,8 +66,98 @@ void main() {
   });
 
   tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+  });
+
+  test('sends only supplied consent signals and collects TCF only on Android',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await AppActor.instance.setAdConsent();
+    await AppActor.instance.setAdConsent(adUserData: null, tcString: null);
+    await AppActor.instance.collectIabTcfConsent();
+    expect(recordedCalls, isEmpty);
+    await AppActor.instance.setAdConsent(
+      adUserData: false,
+      adPersonalization: true,
+      tcString: 'abc.DEF-1',
+    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await AppActor.instance
+        .setAdConsent(adPersonalization: false, tcString: null);
+    await AppActor.instance.collectIabTcfConsent();
+    if (kIsWeb) {
+      expect(recordedCalls, isEmpty);
+      return;
+    }
+    expect(wireMethods(),
+        ['set_ad_consent', 'set_ad_consent', 'collect_iab_tcf_consent']);
+    expect(executePayloadsFor('set_ad_consent'), [
+      {
+        'ad_user_data': false,
+        'ad_personalization': true,
+        'tc_string': 'abc.DEF-1'
+      },
+      {'ad_personalization': false},
+    ]);
+    expect(executePayloadFor('collect_iab_tcf_consent'), isEmpty);
+  });
+
+  test('validates the entire consent update before sending it', () async {
+    for (final value in [
+      '',
+      ' ',
+      ' a',
+      'a ',
+      'a b',
+      'a\nb',
+      'a\u00a0b',
+      'a\u0085b',
+      'a\u200bb',
+      'a\u001cb',
+      'a\u001db',
+      'a\u001eb',
+      'a\u001fb',
+      'é' * 513
+    ]) {
+      await expectLater(
+        AppActor.instance.setAdConsent(adUserData: true, tcString: value),
+        throwsArgumentError,
+      );
+    }
+    expect(() => AppActor.instance.setAdConsent(adUserData: 'true' as dynamic),
+        throwsA(isA<TypeError>()));
+    expect(recordedCalls, isEmpty);
+    await AppActor.instance.setAdConsent(tcString: 'é' * 512);
+    if (kIsWeb) {
+      expect(recordedCalls, isEmpty);
+    } else {
+      expect(executePayloadFor('set_ad_consent'), {'tc_string': 'é' * 512});
+    }
+  });
+
+  test('system keys stay reserved while unprefixed custom keys still work',
+      () async {
+    final attributes = {
+      for (final key in [
+        'manufacturer',
+        'osBuild',
+        'osApiLevel',
+        'limitAdTracking',
+        'tcString',
+        'adUserData',
+        'adPersonalization'
+      ])
+        key: 'custom',
+    };
+    for (final key in attributes.keys) {
+      await expectLater(AppActor.instance.setAttribute('\$$key', 'custom'),
+          throwsArgumentError);
+    }
+    expect(recordedCalls, isEmpty);
+    await AppActor.instance.setAttributes(attributes);
+    expect(executePayloadFor('set_attributes'), {'attributes': attributes});
   });
 
   test('round trips every wire key through the method channel', () async {
@@ -112,6 +204,17 @@ void main() {
       'idfv',
       'gps_adid',
       'app_set_id',
+      'appmetrica_profile_id',
+      'appmetrica_device_id',
+      'clevertap_object_id',
+      'clevertap_identity',
+      'mpid',
+      'appsflyer_customer_user_id',
+      'braze_id',
+      'braze_alias',
+      'cio_id',
+      'fire_adid',
+      'android_id',
     ];
     expect(
       AppActorIntegrationIdentifier.values.map((e) => e.wireValue),
@@ -132,8 +235,9 @@ void main() {
       "app://open?ttclid=&gclid=%0A&fbclid=%ZZ&gbraid=${'x' * 256}#?gclid=x",
     );
     expect(recordedCalls, isEmpty);
+    final before = DateTime.now().millisecondsSinceEpoch;
     await AppActor.instance.collectAttributionFromUrl(
-      'app://open?ttclid=t&gclid=g&gclid=later&gbraid=b&wbraid=w&fbclid=f'
+      'app://open?ttclid=t&gclid=g&gclid=later&gbraid=b&wbraid=w&fbclid=f&fbclid=later&fbc=ignored'
       '&utm_source=shop&utm_medium=cpc&utm_campaign=Big+Sale&utm_term=caf%C3%A9&utm_content=ad&utm_id=42&ip=ignored',
     );
     expect(executePayloadsFor('set_integration_identifier'), [
@@ -141,7 +245,12 @@ void main() {
       {'type': 'gclid', 'value': 'g'},
       {'type': 'gbraid', 'value': 'b'},
       {'type': 'wbraid', 'value': 'w'},
+      {'type': 'fbc', 'value': matches(r'^fb\.1\.\d{13}\.f$')},
     ]);
+    final fbc = executePayloadsFor('set_integration_identifier').last['value']
+        as String;
+    expect(int.parse(fbc.split('.')[2]),
+        inInclusiveRange(before, DateTime.now().millisecondsSinceEpoch));
     expect(executePayloadFor('update_attribution'), {
       'provider': 'deep_link',
       'network': 'shop',
@@ -195,25 +304,39 @@ void main() {
     final url = 'app://o?fbclid=f#'.padRight(8192, 'x');
     await AppActor.instance.collectAttributionFromUrl(url);
     await AppActor.instance.collectAttributionFromUrl('${url}x');
-    expect(wireMethods(), List.filled(4, 'update_attribution'));
+    expect(wireMethods(), [
+      'update_attribution',
+      'update_attribution',
+      'set_integration_identifier',
+      'update_attribution',
+      'set_integration_identifier',
+      'update_attribution',
+    ]);
   });
 
-  test('reset stops the remaining writes for an older link', () async {
-    final resume = Completer<void>();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-      final result = await handleCall(call);
-      if (recordedCalls.length == 1) await resume.future;
-      return result;
+  for (final change in {
+    'reset': AppActor.instance.reset,
+    'log_in': () => AppActor.instance.logIn('other'),
+    'log_out': AppActor.instance.logOut,
+    'configure': () => AppActor.instance.configure('pk_test'),
+  }.entries) {
+    test('${change.key} stops fbc and attribution for an older link', () async {
+      final resume = Completer<void>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        final result = await handleCall(call);
+        if (recordedCalls.length == 1) await resume.future;
+        return result;
+      });
+      final collecting = AppActor.instance.collectAttributionFromUrl(
+        'app://o?gclid=g&fbclid=f',
+      );
+      await change.value();
+      resume.complete();
+      await collecting;
+      expect(wireMethods(), ['set_integration_identifier', change.key]);
     });
-    final collecting = AppActor.instance.collectAttributionFromUrl(
-      'app://o?gclid=g&gbraid=b',
-    );
-    await AppActor.instance.reset();
-    resume.complete();
-    await collecting;
-    expect(wireMethods(), ['set_integration_identifier', 'reset']);
-  });
+  }
 
   test(
     'a failed ID is reported after sending the other ID and campaign',
