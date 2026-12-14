@@ -111,6 +111,27 @@ void main() {
     expect(wireMethods(), ['enable_install_referrer']);
   });
 
+  test('store and iOS methods follow the Flutter target platform', () async {
+    final sdk = AppActor.instance;
+    expect(await sdk.canMakePurchases(), isTrue);
+    expect(await sdk.getStorefront(), isNull);
+    expect(await sdk.getStoreCapabilities(), isEmpty);
+    await sdk.presentOfferCodeRedeemSheet();
+    expect(wireMethods(), ['present_offer_code_redeem_sheet']);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    recordedCalls.clear();
+    await expectLater(sdk.presentOfferCodeRedeemSheet(), throwsUnsupportedError);
+    await sdk.canMakePurchases();
+    await sdk.getStorefront();
+    await sdk.getStoreCapabilities();
+    expect(wireMethods(), [
+      'can_make_purchases',
+      'get_storefront',
+      'get_store_capabilities',
+    ]);
+  });
+
   test('bridge failures use structured error codes', () async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

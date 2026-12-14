@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 
 import '../appactor.dart';
 import '../appactor_platform.dart';
@@ -84,7 +85,7 @@ extension AppActorData on AppActor {
   /// Whether the current store supports purchases.
   /// Android only — always returns `true` on iOS.
   Future<bool> canMakePurchases() async {
-    if (!Platform.isAndroid) return true;
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
     final result = await AppActorPlatform.execute(MethodNames.canMakePurchases);
     return result['value'] == true;
   }
@@ -92,7 +93,7 @@ extension AppActorData on AppActor {
   /// Returns the current storefront (store + country code).
   /// Android only — returns `null` on iOS.
   Future<AppActorStorefront?> getStorefront() async {
-    if (!Platform.isAndroid) return null;
+    if (defaultTargetPlatform != TargetPlatform.android) return null;
     final result = await AppActorPlatform.execute(MethodNames.getStorefront);
     if (result['value'] == null && !result.containsKey('store')) return null;
     return AppActorStorefront.fromJson(result);
@@ -101,7 +102,7 @@ extension AppActorData on AppActor {
   /// Returns the set of capabilities supported by the current store.
   /// Android only — returns an empty set on iOS.
   Future<Set<AppActorStoreCapability>> getStoreCapabilities() async {
-    if (!Platform.isAndroid) return const {};
+    if (defaultTargetPlatform != TargetPlatform.android) return const {};
     final result = await AppActorPlatform.execute(
       MethodNames.getStoreCapabilities,
     );

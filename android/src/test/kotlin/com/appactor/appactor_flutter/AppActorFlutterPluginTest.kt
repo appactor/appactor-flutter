@@ -55,14 +55,44 @@ internal class AppActorFlutterPluginTest {
         plugin.onDetachedFromEngine(Mockito.mock(FlutterPlugin.FlutterPluginBinding::class.java))
     }
 
+    private fun binding(): ActivityPluginBinding {
+        val activity = Mockito.mock(Activity::class.java)
+        return Mockito.mock(ActivityPluginBinding::class.java).also {
+            Mockito.`when`(it.activity).thenReturn(activity)
+        }
+    }
+
+    @Test
+    fun detachRestoresLastLiveActivityInAttachmentOrder() {
+        val first = attach()
+        val second = attach()
+        val third = attach()
+        val a = binding()
+        val b = binding()
+        second.onAttachedToActivity(b)
+        first.onAttachedToActivity(a)
+        third.onAttachedToActivity(binding())
+        detach(third)
+        assertEquals(a.activity, AppActorFlutterPlugin.currentActivity)
+        detach(first)
+        assertEquals(b.activity, AppActorFlutterPlugin.currentActivity)
+        detach(second)
+        assertNull(AppActorFlutterPlugin.currentActivity)
+    }
+
+    @Test
+    fun detachSkipsDestroyedActivity() {
+        val a = binding()
+        attach().onAttachedToActivity(a)
+        val next = attach()
+        next.onAttachedToActivity(binding())
+        Mockito.`when`(a.activity.isDestroyed).thenReturn(true)
+        detach(next)
+        assertNull(AppActorFlutterPlugin.currentActivity)
+    }
+
     @Test
     fun staleActivityDetachKeepsNewEngine() {
-        fun binding(): ActivityPluginBinding {
-            val activity = Mockito.mock(Activity::class.java)
-            return Mockito.mock(ActivityPluginBinding::class.java).also {
-                Mockito.`when`(it.activity).thenReturn(activity)
-            }
-        }
         val first = attach()
         val second = attach()
         val latest = binding()

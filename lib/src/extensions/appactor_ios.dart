@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 
 import '../appactor.dart';
 import '../appactor_platform.dart';
@@ -9,14 +9,14 @@ import '../models/purchase_result.dart';
 
 extension AppActorIOS on AppActor {
   Future<void> presentOfferCodeRedeemSheet() async {
-    if (!Platform.isIOS) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
       throw UnsupportedError('presentOfferCodeRedeemSheet is iOS only');
     }
     await AppActorPlatform.execute(MethodNames.presentOfferCode);
   }
 
   Future<AppActorAsaDiagnostics?> getAsaDiagnostics() async {
-    if (!Platform.isIOS) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
       throw UnsupportedError('getAsaDiagnostics is iOS only');
     }
     final result = await AppActorPlatform.execute(MethodNames.getAsaDiagnostics);
@@ -27,7 +27,7 @@ extension AppActorIOS on AppActor {
   }
 
   Future<int> getPendingAsaPurchaseEventCount() async {
-    if (!Platform.isIOS) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
       throw UnsupportedError('getPendingAsaPurchaseEventCount is iOS only');
     }
     final result = await AppActorPlatform.execute(MethodNames.getPendingAsaPurchaseEventCount);
@@ -35,7 +35,7 @@ extension AppActorIOS on AppActor {
   }
 
   Future<bool> getAsaFirstInstallOnDevice() async {
-    if (!Platform.isIOS) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
       throw UnsupportedError('getAsaFirstInstallOnDevice is iOS only');
     }
     final result = await AppActorPlatform.execute(MethodNames.getAsaFirstInstallOnDevice);
@@ -43,7 +43,7 @@ extension AppActorIOS on AppActor {
   }
 
   Future<bool> getAsaFirstInstallOnAccount() async {
-    if (!Platform.isIOS) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
       throw UnsupportedError('getAsaFirstInstallOnAccount is iOS only');
     }
     final result = await AppActorPlatform.execute(MethodNames.getAsaFirstInstallOnAccount);
@@ -53,7 +53,7 @@ extension AppActorIOS on AppActor {
   Future<AppActorPurchaseResult> purchaseFromIntent(
     AppActorPurchaseIntent intent,
   ) async {
-    if (!Platform.isIOS) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
       throw UnsupportedError('purchaseFromIntent is iOS only');
     }
     final result = await AppActorPlatform.execute(

@@ -61,8 +61,8 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        attachedActivity = WeakReference(binding.activity)
-        activeActivity = attachedActivity
+        attachedActivity?.let { attachments.remove(it) }
+        attachedActivity = WeakReference(binding.activity).also { attachments.add(it) }
         AppActorPlugin.setActivity(binding.activity)
     }
 
@@ -70,9 +70,14 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
         val previous = attachedActivity ?: return
         attachedActivity = null
         // Compare the attachment itself. Two engines can share one Activity.
-        if (activeActivity === previous) {
-            activeActivity = null
-            AppActorPlugin.setActivity(null)
+        val wasActive = attachments.lastOrNull() === previous
+        attachments.remove(previous)
+        if (wasActive) {
+            attachments.removeAll {
+                val activity = it.get()
+                activity == null || activity.isFinishing || activity.isDestroyed
+            }
+            AppActorPlugin.setActivity(currentActivity)
         }
     }
 
@@ -85,8 +90,9 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
     }
 
     companion object {
-        private var activeActivity: WeakReference<Activity>? = null
-        internal val currentActivity: Activity? get() = activeActivity?.get()
+        // Engines can attach to activities in a different order from engine registration.
+        private val attachments = mutableListOf<WeakReference<Activity>>()
+        internal val currentActivity: Activity? get() = attachments.lastOrNull()?.get()
         private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
         // The SDK has one event listener per process; firebase_messaging's background
