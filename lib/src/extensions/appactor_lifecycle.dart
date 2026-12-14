@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform;
 
@@ -87,7 +85,7 @@ extension AppActorLifecycle on AppActor {
   /// Enables Google Play Install Referrer tracking (Android only).
   /// Must be called after [configure]. No-op on iOS.
   Future<void> enableInstallReferrer() async {
-    if (!Platform.isAndroid) return;
+    if (defaultTargetPlatform != TargetPlatform.android) return;
     await AppActorPlatform.execute(MethodNames.enableInstallReferrer);
   }
 }

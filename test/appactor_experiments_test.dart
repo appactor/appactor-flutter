@@ -14,7 +14,7 @@ void main() {
 
   setUp(() {
     recordedCalls.clear();
-    responseForMethod = (_, _) => {'success': null};
+    responseForMethod = (method, params) => {'success': null};
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           if (call.method != 'execute') return null;
@@ -90,7 +90,7 @@ void main() {
     test(
       'getExperiment returns non-null wrapper when user is not enrolled',
       () async {
-        responseForMethod = (_, _) => {'success': null};
+        responseForMethod = (method, params) => {'success': null};
 
         final experiment = await AppActor.instance.getExperiment(
           'missing_exp',
@@ -110,7 +110,7 @@ void main() {
     );
 
     test('getExperiment wraps holdout assignment with screen target', () async {
-      responseForMethod = (_, _) => {
+      responseForMethod = (method, params) => {
         'success': {
           'experiment_id': 'exp_2',
           'experiment_key': 'onboarding_v3',
