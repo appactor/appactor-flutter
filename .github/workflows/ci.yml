@@ -49,3 +49,6 @@ jobs:
       - name: Run native Android plugin unit tests
         working-directory: example/android
         run: ./gradlew :appactor_flutter:testDebugUnitTest --no-daemon --refresh-dependencies --no-build-cache --rerun-tasks
+      - name: Require native test results from the clean build
+        run: |
+          find example/build -name 'TEST-*.AppActorFlutterPluginTest.xml' -print -quit | grep -q .
