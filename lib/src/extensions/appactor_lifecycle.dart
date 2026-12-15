@@ -81,13 +81,6 @@ extension AppActorLifecycle on AppActor {
       'log_level': level.wireValue,
     });
   }
-
-  /// Enables Google Play Install Referrer tracking (Android only).
-  /// Must be called after [configure]. No-op on iOS.
-  Future<void> enableInstallReferrer() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
-    await AppActorPlatform.execute(MethodNames.enableInstallReferrer);
-  }
 }
 
 String _resolveApiKey(Object apiKey) {

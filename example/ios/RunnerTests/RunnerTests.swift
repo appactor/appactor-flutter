@@ -21,24 +21,6 @@ class RunnerTests: XCTestCase {
     waitForExpectations(timeout: 5)
   }
 
-  func testCollectIabTcfConsentResolvesThroughNativePlugin() {
-    let plugin = AppActorFlutterPlugin()
-    let call = FlutterMethodCall(
-      methodName: "execute",
-      arguments: ["method": "collect_iab_tcf_consent", "json": "{}"]
-    )
-    let reply = expectation(description: "TCF reply")
-    plugin.handle(call) { result in
-      defer { reply.fulfill() }
-      guard let json = result as? String,
-            let envelope = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else {
-        return XCTFail("Invalid plugin response")
-      }
-      XCTAssertEqual(envelope["success"] as? Bool, true)
-    }
-    waitForExpectations(timeout: 5)
-  }
-
   func testUnknownMethodReturnsNotImplemented() {
     let plugin = AppActorFlutterPlugin()
     let call = FlutterMethodCall(methodName: "getPlatformVersion", arguments: [])
@@ -61,5 +43,64 @@ class RunnerTests: XCTestCase {
       resultExpectation.fulfill()
     }
     waitForExpectations(timeout: 1)
+  }
+
+  func testRemovedIntegrationCommandsReturnUnknownMethodError() throws {
+    let plugin = AppActorFlutterPlugin()
+    let removedMethods = [
+      "set_integration_identifier",
+      "update_attribution",
+      "set_push_token",
+      "collect_iab_tcf_consent",
+      "collect_attribution_from_url",
+      "collect_device_identifiers",
+      "set_ad_consent",
+      "enable_install_referrer",
+    ]
+
+    for method in removedMethods {
+      let call = FlutterMethodCall(
+        methodName: "execute",
+        arguments: ["method": method, "json": "{}"]
+      )
+      let done = expectation(description: "removed method \(method) returns 1003")
+      var responseString: String?
+      plugin.handle(call) { result in
+        responseString = result as? String
+        done.fulfill()
+      }
+      wait(for: [done], timeout: 5)
+
+      let json = try XCTUnwrap(responseString)
+      let envelope = try XCTUnwrap(
+        try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+      )
+      let error = try XCTUnwrap(envelope["error"] as? [String: Any])
+      XCTAssertEqual(error["code"] as? Int, 1003, "Expected 1003 for \(method)")
+    }
+  }
+
+  func testAppleSearchAdsCommandsRemainRegistered() throws {
+    let plugin = AppActorFlutterPlugin()
+    for method in ["enable_apple_search_ads_tracking", "get_asa_diagnostics"] {
+      let call = FlutterMethodCall(
+        methodName: "execute",
+        arguments: ["method": method, "json": "{}"]
+      )
+      let done = expectation(description: "ASA method \(method) remains registered")
+      var responseString: String?
+      plugin.handle(call) { result in
+        responseString = result as? String
+        done.fulfill()
+      }
+      wait(for: [done], timeout: 5)
+
+      let json = try XCTUnwrap(responseString)
+      let envelope = try XCTUnwrap(
+        try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+      )
+      let error = envelope["error"] as? [String: Any]
+      XCTAssertNotEqual(error?["code"] as? Int, 1003, "\(method) must remain registered")
+    }
   }
 }

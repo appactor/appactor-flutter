@@ -98,7 +98,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _apiKey,
         options: const AppActorOptions(logLevel: AppActorLogLevel.debug),
       );
-      await AppActor.instance.enableInstallReferrer();
       final version = await AppActor.instance.sdkVersion();
       setState(() {
         _sdkReady = true;
