@@ -46,6 +46,7 @@ abstract class MethodNames {
   static const setPhoneNumber = 'set_phone_number';
   static const setPushToken = 'set_push_token';
   static const setAdConsent = 'set_ad_consent';
+  static const collectAttributionFromUrl = 'collect_attribution_from_url';
   static const collectIabTcfConsent = 'collect_iab_tcf_consent';
   static const collectDeviceIdentifiers = 'collect_device_identifiers';
   static const setIntegrationIdentifier = 'set_integration_identifier';

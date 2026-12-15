@@ -8,6 +8,7 @@ import '../appactor_platform.dart';
 import '../internal/attribute_key_policy.dart';
 import '../internal/attribution_url.dart';
 import '../internal/method_names.dart';
+import '../models/appactor_error.dart';
 import '../models/attributes.dart';
 
 extension AppActorAttributes on AppActor {
@@ -157,9 +158,19 @@ extension AppActorAttributes on AppActor {
   /// Collects supported campaign fields from a link supplied by the host app.
   /// A valid fbclid is kept in metadata and yields one timestamped fbc ID.
   Future<void> collectAttributionFromUrl(String url) async {
+    if (url.isEmpty || url.length > 8192) return;
+    final version = AppActorPlatform.identityVersion;
+    try {
+      await AppActorPlatform.execute(
+          MethodNames.collectAttributionFromUrl, {'url': url});
+      return;
+    } on AppActorError catch (error) {
+      if (error.code != 1003) rethrow;
+    }
+    // Older native plugins only support separate identifier and campaign writes.
+    if (version != AppActorPlatform.identityVersion) return;
     final fields = parseAttributionUrl(url);
     if (fields.isEmpty) return;
-    final version = AppActorPlatform.identityVersion;
     final identifiers = {
       for (final entry in fields.entries)
         if (clickKeys.contains(entry.key) && entry.key != 'fbclid')

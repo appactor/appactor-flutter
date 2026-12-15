@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:appactor_flutter/appactor_flutter.dart';
 import 'package:flutter/foundation.dart'
@@ -10,15 +11,22 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  final contract = jsonDecode(File('contract/bridge.json').readAsStringSync())
+      as Map<String, dynamic>;
   const channel = MethodChannel('appactor_flutter');
   final recordedCalls = <MethodCall>[];
 
   Future<dynamic> handleCall(MethodCall call) async {
     if (call.method != 'execute') return null;
-    recordedCalls.add(call);
 
     final args = Map<String, dynamic>.from(call.arguments as Map);
     final method = args['method'] as String;
+    if (method == 'collect_attribution_from_url') {
+      return jsonEncode({
+        'error': {'code': 1003, 'message': 'Unknown method'}
+      });
+    }
+    recordedCalls.add(call);
     if (method == 'log_in') {
       return jsonEncode({
         'success': {'app_user_id': 'identified_user'},
@@ -71,7 +79,8 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('sends only supplied consent signals and collects TCF on iOS and Android',
+  test(
+      'sends only supplied consent signals and collects TCF on iOS and Android',
       () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await AppActor.instance.setAdConsent();
@@ -165,61 +174,8 @@ void main() {
   });
 
   test('round trips every wire key through the method channel', () async {
-    const expected = [
-      'appsflyer_id',
-      'adjust_adid',
-      'branch_id',
-      'firebase_app_instance_id',
-      'amplitude_user_id',
-      'amplitude_device_id',
-      'mixpanel_distinct_id',
-      'fb_anon_id',
-      'onesignal_id',
-      'posthog_distinct_id',
-      'segment_anonymous_id',
-      'segment_user_id',
-      'braze_external_id',
-      'customer_io_id',
-      'clevertap_id',
-      'mparticle_id',
-      'iterable_user_id',
-      'statsig_user_id',
-      'onesignal_external_id',
-      'intercom_user_id',
-      'airship_channel_id',
-      'airship_named_user_id',
-      'singular_id',
-      'tenjin_id',
-      'airbridge_device_id',
-      'kochava_device_id',
-      'fbp',
-      'fbc',
-      'fb_login_id',
-      'ttclid',
-      'ttp',
-      'tiktok_external_id',
-      'gclid',
-      'gbraid',
-      'wbraid',
-      'sc_click_id',
-      'sc_cookie1',
-      'ga_client_id',
-      'idfa',
-      'idfv',
-      'gps_adid',
-      'app_set_id',
-      'appmetrica_profile_id',
-      'appmetrica_device_id',
-      'clevertap_object_id',
-      'clevertap_identity',
-      'mpid',
-      'appsflyer_customer_user_id',
-      'braze_id',
-      'braze_alias',
-      'cio_id',
-      'fire_adid',
-      'android_id',
-    ];
+    final expected = (contract['identifiers'] as List).cast<String>();
+    expect(expected, hasLength(53));
     expect(
       AppActorIntegrationIdentifier.values.map((e) => e.wireValue),
       expected,
@@ -229,9 +185,63 @@ void main() {
       expect(AppActorIntegrationIdentifier.fromString(id.wireValue), id);
       await AppActor.instance.setIntegrationIdentifier(id, 'id');
     }
-    expect(executePayloadsFor('set_integration_identifier'), [
+    expect(executePayloadsFor(contract['identifierMethod'] as String), [
       for (final wire in expected) {'type': wire, 'value': 'id'},
     ]);
+  });
+
+  test('matches native null clears, consent, URL and error envelopes',
+      () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final calls = <Map<String, dynamic>>[];
+    int? error;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments as Map;
+      calls.add({
+        'method': args['method'],
+        'payload': jsonDecode(args['json'] as String)
+      });
+      return jsonEncode(error == null
+          ? {'success': true}
+          : {
+              'error': {'code': error, 'message': 'Plugin error'}
+            });
+    });
+    final sdk = AppActor.instance;
+    await sdk.setEmail(null);
+    await sdk.setDisplayName(null);
+    await sdk.setPhoneNumber(null);
+    await sdk.setPushToken(null);
+    await sdk.collectIabTcfConsent();
+    final url = contract['calls'][5]['payload']['url'] as String;
+    await sdk.collectAttributionFromUrl(url);
+    expect(calls, contract['calls']);
+    error = 1002;
+    await expectLater(sdk.collectAttributionFromUrl(url),
+        throwsA(isA<AppActorError>().having((e) => e.code, 'code', 1002)));
+    expect(calls, hasLength(7));
+    for (final entry in contract['errors'] as List) {
+      error = entry['code'] as int;
+      await expectLater(sdk.setEmail(null),
+          throwsA(isA<AppActorError>().having((e) => e.code, 'code', error)));
+    }
+  });
+
+  test('legacy fallback follows native URL limits and click priority',
+      () async {
+    for (final entry in contract['urls'] as List) {
+      recordedCalls.clear();
+      final url = (entry['url'] as String) + 'x' * (entry['pad'] as int);
+      await AppActor.instance.collectAttributionFromUrl(url);
+      if (!(entry['accepted'] as bool)) {
+        expect(recordedCalls, isEmpty);
+        continue;
+      }
+      final payload = executePayloadsFor('update_attribution').single;
+      expect(payload['click_id'], entry['clickId']);
+      expect(payload['campaign'], entry['campaign']);
+    }
   });
 
   test('dispatches only valid click IDs and campaign fields', () async {
@@ -329,7 +339,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
         final result = await handleCall(call);
-        if (recordedCalls.length == 1) await resume.future;
+        if (recordedCalls.isEmpty) await resume.future;
         return result;
       });
       final collecting = AppActor.instance.collectAttributionFromUrl(
@@ -338,7 +348,7 @@ void main() {
       await change.value();
       resume.complete();
       await collecting;
-      expect(wireMethods(), ['set_integration_identifier', change.key]);
+      expect(wireMethods(), [change.key]);
     });
   }
 
