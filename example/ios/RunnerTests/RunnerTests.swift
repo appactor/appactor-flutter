@@ -15,8 +15,26 @@ class RunnerTests: XCTestCase {
 
     let resultExpectation = expectation(description: "result block must be called.")
     plugin.handle(call) { result in
-      XCTAssertFalse(result is FlutterMethodNotImplemented)
+      XCTAssertFalse((result as AnyObject?) === FlutterMethodNotImplemented)
       resultExpectation.fulfill()
+    }
+    waitForExpectations(timeout: 5)
+  }
+
+  func testCollectIabTcfConsentResolvesThroughNativePlugin() {
+    let plugin = AppActorFlutterPlugin()
+    let call = FlutterMethodCall(
+      methodName: "execute",
+      arguments: ["method": "collect_iab_tcf_consent", "json": "{}"]
+    )
+    let reply = expectation(description: "TCF reply")
+    plugin.handle(call) { result in
+      defer { reply.fulfill() }
+      guard let json = result as? String,
+            let envelope = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else {
+        return XCTFail("Invalid plugin response")
+      }
+      XCTAssertEqual(envelope["success"] as? Bool, true)
     }
     waitForExpectations(timeout: 5)
   }
@@ -27,7 +45,7 @@ class RunnerTests: XCTestCase {
 
     let resultExpectation = expectation(description: "result block must be called.")
     plugin.handle(call) { result in
-      XCTAssertTrue(result is FlutterMethodNotImplemented)
+      XCTAssertTrue((result as AnyObject?) === FlutterMethodNotImplemented)
       resultExpectation.fulfill()
     }
     waitForExpectations(timeout: 1)
@@ -39,7 +57,7 @@ class RunnerTests: XCTestCase {
 
     let resultExpectation = expectation(description: "result block must be called.")
     plugin.handle(call) { result in
-      XCTAssertTrue(result is FlutterMethodNotImplemented)
+      XCTAssertTrue((result as AnyObject?) === FlutterMethodNotImplemented)
       resultExpectation.fulfill()
     }
     waitForExpectations(timeout: 1)

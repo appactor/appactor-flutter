@@ -21,18 +21,18 @@ AppActor handles in-app purchases, subscriptions, and entitlements so you can fo
 
 ```yaml
 dependencies:
-  appactor_flutter: ^0.2.6
+  appactor_flutter: ^0.2.7
 ```
 
 ### iOS (`Swift Package Manager` / `Podfile`)
 
-`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.7`) are resolved directly from GitHub with no `Podfile` configuration required.
+`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.9`) are resolved directly from GitHub with no `Podfile` configuration required.
 
 For apps still using **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile` (CocoaPods Trunk became read-only on December 2, 2026):
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.7'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.7'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.9'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.9'
 ```
 
 ## Quick Start
@@ -162,7 +162,7 @@ and acquisition context.
 
 ### Advertising consent
 
-Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.2.6` via iOS `0.3.7` and Android `3.0.7`).
+Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.2.7` via iOS `0.3.9` and Android `3.0.10`).
 
 ```dart
 await AppActor.instance.setAdConsent(adUserData: false, adPersonalization: false);
@@ -171,10 +171,11 @@ await AppActor.instance.collectIabTcfConsent();
 
 Pass the user's Google DMA choices and optional IAB TCF v2 `tcString` to
 `setAdConsent`. Omitted or null fields stay unchanged. A TC string must
-contain 1–1024 UTF-8 bytes and no whitespace. On Android,
+contain 1–1024 UTF-8 bytes and no whitespace. On iOS and Android,
 `collectIabTcfConsent()` reads `IABTCF_TCString` from default preferences
-once per call. It does nothing on iOS. On web, both methods skip storage
-and transmission. Input validation still applies.
+once per call. With AppActorPlugin 0.3.7, the iOS bridge forwards the TC
+string through `setAdConsent`. Newer plugins can read it directly.
+On web, both methods skip storage and transmission. Input validation still applies.
 
 ### Campaign links and integration IDs
 

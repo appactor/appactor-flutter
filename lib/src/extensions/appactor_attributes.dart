@@ -94,9 +94,13 @@ extension AppActorAttributes on AppActor {
     await AppActorPlatform.execute(MethodNames.setAdConsent, params);
   }
 
-  /// Reads IABTCF_TCString once from Android preferences. No-op elsewhere.
+  /// Reads IABTCF_TCString once from iOS or Android preferences.
   Future<void> collectIabTcfConsent() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return;
+    }
     await AppActorPlatform.execute(MethodNames.collectIabTcfConsent);
   }
 

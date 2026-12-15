@@ -71,13 +71,13 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('sends only supplied consent signals and collects TCF only on Android',
+  test('sends only supplied consent signals and collects TCF on iOS and Android',
       () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await AppActor.instance.setAdConsent();
     await AppActor.instance.setAdConsent(adUserData: null, tcString: null);
-    await AppActor.instance.collectIabTcfConsent();
     expect(recordedCalls, isEmpty);
+    await AppActor.instance.collectIabTcfConsent();
     await AppActor.instance.setAdConsent(
       adUserData: false,
       adPersonalization: true,
@@ -91,8 +91,12 @@ void main() {
       expect(recordedCalls, isEmpty);
       return;
     }
-    expect(wireMethods(),
-        ['set_ad_consent', 'set_ad_consent', 'collect_iab_tcf_consent']);
+    expect(wireMethods(), [
+      'collect_iab_tcf_consent',
+      'set_ad_consent',
+      'set_ad_consent',
+      'collect_iab_tcf_consent',
+    ]);
     expect(executePayloadsFor('set_ad_consent'), [
       {
         'ad_user_data': false,
@@ -101,7 +105,7 @@ void main() {
       },
       {'ad_personalization': false},
     ]);
-    expect(executePayloadFor('collect_iab_tcf_consent'), isEmpty);
+    expect(executePayloadsFor('collect_iab_tcf_consent'), [{}, {}]);
   });
 
   test('validates the entire consent update before sending it', () async {
