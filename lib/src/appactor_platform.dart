@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'internal/method_names.dart';
 import 'models/appactor_error.dart';
 
 class AppActorPlatform {
@@ -114,19 +113,10 @@ class AppActorPlatform {
     }
   }
 
-  static int _identityVersion = 0;
-  static int get identityVersion => _identityVersion;
-
   static Future<Map<String, dynamic>> execute(
     String method, [
     Map<String, dynamic>? params,
   ]) async {
-    if (method == MethodNames.reset ||
-        method == MethodNames.logIn ||
-        method == MethodNames.logOut ||
-        method == MethodNames.configure) {
-      _identityVersion++;
-    }
     final json = params != null ? jsonEncode(params) : '{}';
     try {
       final response = await _channel.invokeMethod<String>('execute', {

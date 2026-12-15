@@ -13,13 +13,16 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import org.mockito.ArgumentCaptor
 import org.mockito.Mockito
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AppActorFlutterPluginTest {
@@ -27,14 +30,19 @@ internal class AppActorFlutterPluginTest {
 
     private val attached = mutableListOf<AppActorFlutterPlugin>()
 
+    private lateinit var defaultPostToMain: (() -> Unit) -> Unit
+
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(mainDispatcher)
+        defaultPostToMain = AppActorFlutterPlugin.postToMain
+        AppActorFlutterPlugin.postToMain = { block -> block() }
     }
 
     @AfterTest
     fun tearDown() {
         attached.toList().forEach(::detach)
+        AppActorFlutterPlugin.postToMain = defaultPostToMain
         Dispatchers.resetMain()
     }
 
@@ -186,5 +194,55 @@ internal class AppActorFlutterPluginTest {
             Mockito.anyString(),
             Mockito.isNull()
         )
+    }
+
+    @Test
+    fun onMethodCall_execute_removedCommandsReturn1003FromNativeRouter() {
+        val plugin = attach()
+        val removedMethods = listOf(
+            "set_integration_identifier",
+            "update_attribution",
+            "set_push_token",
+            "collect_iab_tcf_consent",
+            "collect_attribution_from_url",
+            "collect_device_identifiers",
+            "set_ad_consent",
+            "enable_install_referrer",
+        )
+        val registered = AppActorPlugin.registeredMethods
+        for (method in removedMethods) {
+            assertFalse(registered.contains(method), "Removed method $method must not be registered")
+            val mockResult: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
+            val call = MethodCall("execute", mapOf("method" to method, "json" to "{}"))
+            plugin.onMethodCall(call, mockResult)
+            mainDispatcher.scheduler.advanceUntilIdle()
+
+            val captor = ArgumentCaptor.forClass(Any::class.java)
+            Mockito.verify(mockResult).success(captor.capture())
+            val response = captor.value as? String
+            assertNotNull(response, "Expected JSON envelope string for $method")
+            assertTrue(
+                Regex("\"code\"\\s*:\\s*1003").containsMatchIn(response),
+                "Expected code 1003 for $method, got: $response",
+            )
+            assertTrue(response.contains("\"error\""), "Expected error envelope for $method, got: $response")
+            assertFalse(response.contains("\"success\""), "Unexpected success envelope for $method, got: $response")
+        }
+    }
+
+    @Test
+    fun onMethodCall_execute_getSdkVersionReturnsSuccessEnvelopeFromNativeRouter() {
+        val plugin = attach()
+        val mockResult: MethodChannel.Result = Mockito.mock(MethodChannel.Result::class.java)
+        val call = MethodCall("execute", mapOf("method" to "get_sdk_version", "json" to "{}"))
+        plugin.onMethodCall(call, mockResult)
+        mainDispatcher.scheduler.advanceUntilIdle()
+
+        val captor = ArgumentCaptor.forClass(Any::class.java)
+        Mockito.verify(mockResult).success(captor.capture())
+        val response = captor.value as? String
+        assertNotNull(response)
+        assertTrue(response.contains("\"success\""), "Expected success envelope, got: $response")
+        assertFalse(response.contains("\"error\""), "Unexpected error envelope, got: $response")
     }
 }

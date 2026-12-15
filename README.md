@@ -21,18 +21,18 @@ AppActor handles in-app purchases, subscriptions, and entitlements so you can fo
 
 ```yaml
 dependencies:
-  appactor_flutter: ^0.2.8
+  appactor_flutter: ^0.3.0
 ```
 
 ### iOS (`Swift Package Manager` / `Podfile`)
 
-`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.3.10`) are resolved directly from GitHub with no `Podfile` configuration required.
+`appactor_flutter` `0.2.0+` supports **Swift Package Manager (SPM)** out of the box (Flutter 3.24+): `AppActor` and `AppActorPlugin` (`0.4.0`) are resolved directly from GitHub with no `Podfile` configuration required.
 
 For apps still using **CocoaPods** instead of Swift Package Manager, resolve `AppActor` and `AppActorPlugin` directly from GitHub in `ios/Podfile` (CocoaPods Trunk became read-only on December 2, 2026):
 
 ```ruby
-pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.10'
-pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.3.10'
+pod 'AppActor', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.4.0'
+pod 'AppActorPlugin', :git => 'https://github.com/appactor/appactor-ios.git', :tag => '0.4.0'
 ```
 
 ## Quick Start
@@ -122,23 +122,7 @@ await AppActor.instance.setAttributes({
 
 await AppActor.instance.setEmail('user@example.com');
 await AppActor.instance.setDisplayName('Ada Lovelace');
-await AppActor.instance.setIntegrationIdentifier(
-  AppActorIntegrationIdentifier.appsFlyerId,
-  'af-user-123',
-);
-await AppActor.instance.setIntegrationIdentifier(
-  AppActorIntegrationIdentifier.adjustId,
-  'adjust-user-123',
-);
-
-await AppActor.instance.updateAttribution(
-  const AppActorAttribution(
-    provider: AppActorAttributionProvider.adjust,
-    status: AppActorAttributionStatus.nonOrganic,
-    source: 'facebook',
-    campaign: 'spring_sale',
-  ),
-);
+await AppActor.instance.setPhoneNumber('+15551234567');
 ```
 
 `setAttribute()` and `setAttributes()` are for developer-defined custom
@@ -147,64 +131,11 @@ reserved prefixes. `DateTime` values are sent as a typed date envelope, boolean
 arrays are supported, and `null` values are rejected; call
 `unsetAttribute(key)` to remove a custom attribute.
 
-Profile helpers such as `setEmail()`, `setDisplayName()`, `setPhoneNumber()`,
-and `setPushToken()` use native reserved profile routes. Native iOS/Android
+Profile helpers such as `setEmail()`, `setDisplayName()`, and
+`setPhoneNumber()` use native reserved profile routes. Native iOS/Android
 automatically send privacy-safe SDK/device context during `configure()`, such
 as platform, app version, SDK version, device model, bundle/package ID, locale,
-and timezone. `collectDeviceIdentifiers()` remains opt-in for additional
-identifiers.
-
-Integration identifiers and attribution are separate surfaces. Use
-`setIntegrationIdentifier()`, `unsetIntegrationIdentifier()`,
-`setCustomIntegrationIdentifier()`, and `unsetCustomIntegrationIdentifier()`
-for external user or device IDs, and use `updateAttribution()` for campaign
-and acquisition context.
-
-### Advertising consent
-
-Requires iOS `AppActorPlugin` 0.3.5+ and Android `appactor-plugin` 3.0.5+ (bundled by default in `0.2.8` via iOS `0.3.10` and Android `3.0.11`).
-
-```dart
-await AppActor.instance.setAdConsent(adUserData: false, adPersonalization: false);
-await AppActor.instance.collectIabTcfConsent();
-```
-
-Pass the user's Google DMA choices and optional IAB TCF v2 `tcString` to
-`setAdConsent`. Omitted or null fields stay unchanged. A TC string must
-contain 1–1024 UTF-8 bytes and no whitespace. On iOS and Android,
-`collectIabTcfConsent()` reads `IABTCF_TCString` from default preferences
-once per call. With AppActorPlugin 0.3.7, the iOS bridge forwards the TC
-string through `setAdConsent`. Newer plugins can read it directly.
-On web, both methods skip storage and transmission. Input validation still applies.
-
-### Campaign links and integration IDs
-
-Pass a trusted incoming link to `await AppActor.instance.collectAttributionFromUrl(url)` after consent.
-The helper reads only the query. It saves `ttclid`, `gclid`, `gbraid` and
-`wbraid` as integration IDs. The first available ID in that order, then
-`fbclid`, becomes `click_id`. The raw `fbclid` is kept in attribution
-metadata. A valid `fbclid` also creates one `fbc` integration ID in the
-format `fb.1.<timestampMs>.<fbclid>` using Unix time in milliseconds.
-
-`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` and
-`utm_id` map to source, medium, campaign, keyword, creative and campaign ID.
-The provider is `deep_link`. The first valid `utm_source` sets `source`,
-`network` and `provider_name`, with `deep_link` as the fallback. The first
-valid value wins per key. Empty values, control characters, zero-width spaces,
-byte order marks and oversized values are skipped. Limits in UTF-16 units
-are 8192 per link, 64 for source, 120 for campaign ID and 255 for other
-values. No full URL or IP is sent.
-
-`AppActorIntegrationIdentifier` supports 53 keys. `oneSignalPlayerId` still sends
-`onesignal_id`. Use `oneSignalExternalId` for `onesignal_external_id`.
-Await link collection before switching users. A reset, login, logout or new
-configuration on this instance stops the remaining writes. If an ID write
-fails, the helper still attempts the other IDs and campaign for the same
-user and reports the error. The helper works with the current native pins.
-Additional device IDs from `collectDeviceIdentifiers()` require
-the updated native plugins. On iOS, IDFA requires existing ATT authorization
-and host-loaded AppTrackingTransparency and AdSupport. On Android, GAID and
-App Set ID require their respective optional Play Services libraries.
+and timezone.
 
 ## Purchase Sync
 
@@ -225,7 +156,6 @@ final drained = await AppActor.instance.drainReceiptQueueAndRefreshCustomer();
 - `purchasePackage()` can return `AppActorPurchaseStatus.queued` (`result.isQueued`) when a store transaction succeeded locally and is queued for backend verification.
 - Pass `appUserId:` to `configure()` if you want to start with a known user ID.
 - Call `enableSearchAdsTracking()` before `configure()` if you use Apple Search Ads attribution on iOS.
-- Call `enableInstallReferrer()` after `configure()` if you want Google Play Install Referrer support on Android.
 - iOS-only APIs such as `presentOfferCodeRedeemSheet()`, `getAsaDiagnostics()`, and `purchaseFromIntent()` throw `UnsupportedError` on non-iOS platforms.
 
 ## Documentation

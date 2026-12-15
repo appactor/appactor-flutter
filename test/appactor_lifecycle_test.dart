@@ -103,14 +103,6 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('install referrer follows the Flutter target platform', () async {
-    await AppActor.instance.enableInstallReferrer();
-    expect(recordedCalls, isEmpty);
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    await AppActor.instance.enableInstallReferrer();
-    expect(wireMethods(), ['enable_install_referrer']);
-  });
-
   test('store and iOS methods follow the Flutter target platform', () async {
     final sdk = AppActor.instance;
     expect(await sdk.canMakePurchases(), isTrue);

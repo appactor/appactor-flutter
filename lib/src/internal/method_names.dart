@@ -33,7 +33,6 @@ abstract class MethodNames {
   static const getCachedCustomerInfo = 'get_cached_customer_info';
   static const getRemoteConfig = 'get_remote_config';
   static const purchaseFromIntent = 'purchase_from_intent';
-  static const enableInstallReferrer = 'enable_install_referrer';
   static const setFallbackOfferings = 'set_fallback_offerings';
   static const canMakePurchases = 'can_make_purchases';
   static const getStorefront = 'get_storefront';
@@ -44,11 +43,4 @@ abstract class MethodNames {
   static const setEmail = 'set_email';
   static const setDisplayName = 'set_display_name';
   static const setPhoneNumber = 'set_phone_number';
-  static const setPushToken = 'set_push_token';
-  static const setAdConsent = 'set_ad_consent';
-  static const collectAttributionFromUrl = 'collect_attribution_from_url';
-  static const collectIabTcfConsent = 'collect_iab_tcf_consent';
-  static const collectDeviceIdentifiers = 'collect_device_identifiers';
-  static const setIntegrationIdentifier = 'set_integration_identifier';
-  static const updateAttribution = 'update_attribution';
 }

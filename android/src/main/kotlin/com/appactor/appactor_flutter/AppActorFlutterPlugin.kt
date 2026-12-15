@@ -53,7 +53,7 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
                     ?: return result.error("MISSING_METHOD", "method argument is required", null)
                 val json = call.argument<String>("json") ?: "{}"
                 AppActorPlugin.execute(method, json) { response ->
-                    mainHandler.post { result.success(response) }
+                    postToMain { result.success(response) }
                 }
             }
             else -> result.notImplemented()
@@ -94,13 +94,14 @@ class AppActorFlutterPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Ac
         private val attachments = mutableListOf<WeakReference<Activity>>()
         internal val currentActivity: Activity? get() = attachments.lastOrNull()?.get()
         private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+        internal var postToMain: (() -> Unit) -> Unit = { block -> mainHandler.post(block) }
 
         // The SDK has one event listener per process; firebase_messaging's background
         // handler starts a second engine that registers this plugin again. Main thread only.
         private val engines = mutableListOf<AppActorFlutterPlugin>()
 
         private val eventListener = PluginEventListener { name: String, json: String ->
-            mainHandler.post { deliver(name, json) }
+            postToMain { deliver(name, json) }
         }
 
         internal fun deliver(name: String, json: String) {

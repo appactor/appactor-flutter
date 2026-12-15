@@ -44,7 +44,7 @@ public class AppActorFlutterPlugin: NSObject, FlutterPlugin {
             }
             let json = args["json"] as? String ?? "{}"
             Task { @MainActor in
-                let response = await AppActorPlugin.shared.executeBridged(method, json: json)
+                let response = await AppActorPlugin.shared.execute(method: method, withJson: json)
                 DispatchQueue.main.async { result(response) }
             }
         default:
@@ -87,21 +87,5 @@ public class AppActorFlutterPlugin: NSObject, FlutterPlugin {
                 AppActorFlutterPlugin.deliver(eventName, jsonString)
             }
         }
-    }
-}
-
-private extension AppActorPlugin {
-    @MainActor
-    func executeBridged(_ method: String, json: String) async -> String {
-        // Remove this compatibility path when the minimum plugin includes native TCF collection.
-        guard method == "collect_iab_tcf_consent", !registeredMethods.contains(method) else {
-            return await execute(method: method, withJson: json)
-        }
-        var payload = "{}"
-        if let tc = UserDefaults.standard.object(forKey: "IABTCF_TCString") as? String,
-           tc.utf8.count <= 1024, tc.wholeMatch(of: #/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/#) != nil {
-            payload = #"{"tc_string":"\#(tc)"}"#
-        }
-        return await execute(method: "set_ad_consent", withJson: payload)
     }
 }
