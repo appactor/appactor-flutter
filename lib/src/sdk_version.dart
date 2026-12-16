@@ -1,2 +1,2 @@
 /// Must match the version in pubspec.yaml.
-const String appActorSdkVersion = '0.3.0';
+const String appActorSdkVersion = '0.3.1';

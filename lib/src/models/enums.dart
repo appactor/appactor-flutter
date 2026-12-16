@@ -76,6 +76,7 @@ enum AppActorProductType {
 enum AppActorOwnershipType {
   purchased,
   familyShared,
+  promotional,
   unknown;
 
   String get wireValue => switch (this) {
@@ -138,6 +139,7 @@ enum AppActorSubscriptionStatus {
       };
 
   static AppActorSubscriptionStatus fromString(String value) {
+    if (value == 'grace') return gracePeriod;
     for (final e in values) {
       if (e.wireValue == value || e.name == value) return e;
     }
