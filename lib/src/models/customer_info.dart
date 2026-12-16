@@ -172,6 +172,7 @@ class AppActorEntitlementInfo {
   final bool isActive;
   final String? status;
   final String? productIdentifier;
+  final AppActorProductType productType;
   final String? grantedBy;
   final AppActorOwnershipType ownershipType;
   final AppActorPeriodType periodType;
@@ -199,6 +200,7 @@ class AppActorEntitlementInfo {
     required this.isActive,
     this.status,
     this.productIdentifier,
+    this.productType = AppActorProductType.unknown,
     this.grantedBy,
     this.ownershipType = AppActorOwnershipType.unknown,
     this.periodType = AppActorPeriodType.normal,
@@ -228,6 +230,8 @@ class AppActorEntitlementInfo {
       isActive: json['is_active'] as bool? ?? false,
       status: json['status'] as String?,
       productIdentifier: json['product_identifier'] as String?,
+      productType: AppActorProductType.fromString(
+          json['product_type'] as String? ?? 'unknown'),
       grantedBy: json['granted_by'] as String?,
       ownershipType: AppActorOwnershipType.fromString(
           json['ownership_type'] as String? ?? 'unknown'),
@@ -277,6 +281,7 @@ class AppActorEntitlementInfo {
           isActive == other.isActive &&
           status == other.status &&
           productIdentifier == other.productIdentifier &&
+          productType == other.productType &&
           grantedBy == other.grantedBy &&
           ownershipType == other.ownershipType &&
           periodType == other.periodType &&
@@ -301,7 +306,7 @@ class AppActorEntitlementInfo {
 
   @override
   int get hashCode => Object.hashAll([
-        identifier, isActive, status, productIdentifier, grantedBy,
+        identifier, isActive, status, productIdentifier, productType, grantedBy,
         ownershipType, periodType, willRenew, subscriptionStatus, store,
         basePlanId, offerId, isSandbox, cancellationReason, purchaseDate,
         startsAt, latestPurchaseDate, originalPurchaseDate, expirationDate,
