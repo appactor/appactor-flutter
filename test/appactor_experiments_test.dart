@@ -43,6 +43,37 @@ void main() {
   }
 
   group('Experiments wire contract', () {
+    test('AppActorExperimentAssignment parses an optional exposure token', () {
+      final withToken = AppActorExperimentAssignment.fromJson({
+        'exposure_token': 'token_1',
+      });
+      final withoutToken = AppActorExperimentAssignment.fromJson({});
+
+      expect(withToken.exposureToken, 'token_1');
+      expect(withoutToken.exposureToken, isNull);
+      expect(withToken, isNot(equals(withoutToken)));
+    });
+
+    for (final reported in [true, false]) {
+      test('trackExposure returns reported=$reported', () async {
+        responseForMethod = (method, params) => {
+          'success': {'reported': reported},
+        };
+
+        final result = await AppActor.instance.trackExposure('paywall_v2');
+
+        expect(wireMethods(), ['track_experiment_exposure']);
+        expect(lastPayload(), {'experiment_key': 'paywall_v2'});
+        expect(result, reported);
+      });
+    }
+
+    test('trackExposure defaults to false when reported is absent', () async {
+      responseForMethod = (method, params) => {'success': {}};
+
+      expect(await AppActor.instance.trackExposure('paywall_v2'), isFalse);
+    });
+
     test(
       'getExperimentAssignment sends get_experiment_assignment and parses full assignment',
       () async {

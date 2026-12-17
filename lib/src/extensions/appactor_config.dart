@@ -21,6 +21,15 @@ extension AppActorConfig on AppActor {
     return AppActorExperimentAssignment.fromJson(result);
   }
 
+  /// Returns whether the native SDK reported an exposure for [experimentKey].
+  Future<bool> trackExposure(String experimentKey) async {
+    final response = await AppActorPlatform.execute(
+      MethodNames.trackExperimentExposure,
+      {'experiment_key': experimentKey},
+    );
+    return response['reported'] as bool? ?? false;
+  }
+
   /// Resolves the user's standing in an experiment.
   ///
   /// Never `null`: when the user is not in the experiment the result reports
