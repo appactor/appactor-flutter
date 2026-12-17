@@ -66,6 +66,7 @@ class AppActorExperimentAssignment {
   final AppActorExperimentTarget? target;
   final bool isHoldout;
   final String? exposureMode;
+  final String? exposureToken;
   final bool shouldReportExposure;
 
   const AppActorExperimentAssignment({
@@ -79,6 +80,7 @@ class AppActorExperimentAssignment {
     this.target,
     this.isHoldout = false,
     this.exposureMode,
+    this.exposureToken,
     this.shouldReportExposure = false,
   });
 
@@ -100,6 +102,7 @@ class AppActorExperimentAssignment {
           : null,
       isHoldout: json['is_holdout'] as bool? ?? false,
       exposureMode: json['exposure_mode'] as String?,
+      exposureToken: json['exposure_token'] as String?,
       shouldReportExposure: json['should_report_exposure'] as bool? ?? false,
     );
   }
@@ -109,6 +112,7 @@ class AppActorExperimentAssignment {
       'AppActorExperimentAssignment(experimentKey: $experimentKey, '
       'variantKey: $variantKey, valueType: $valueType, '
       'isHoldout: $isHoldout, exposureMode: $exposureMode, '
+      'exposureToken: $exposureToken, '
       'shouldReportExposure: $shouldReportExposure, target: $target)';
 
   @override
@@ -126,6 +130,7 @@ class AppActorExperimentAssignment {
           target == other.target &&
           isHoldout == other.isHoldout &&
           exposureMode == other.exposureMode &&
+          exposureToken == other.exposureToken &&
           shouldReportExposure == other.shouldReportExposure;
 
   @override
@@ -140,6 +145,7 @@ class AppActorExperimentAssignment {
     target,
     isHoldout,
     exposureMode,
+    exposureToken,
     shouldReportExposure,
   );
 }

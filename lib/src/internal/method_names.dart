@@ -17,6 +17,7 @@ abstract class MethodNames {
   static const activeEntitlementsOffline = 'active_entitlement_keys_offline';
   static const getRemoteConfigs = 'get_remote_configs';
   static const getExperimentAssignment = 'get_experiment_assignment';
+  static const trackExperimentExposure = 'track_experiment_exposure';
   static const setLogLevel = 'set_log_level';
   static const enableAppleSearchAdsTracking =
       'enable_apple_search_ads_tracking';
